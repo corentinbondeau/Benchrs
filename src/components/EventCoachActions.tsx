@@ -142,6 +142,7 @@ export function EventCoachActions({
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [resetPollOpen, setResetPollOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [scope, setScope] = useState<Scope>("single");
   const [groupCount, setGroupCount] = useState(1);
@@ -566,6 +567,29 @@ export function EventCoachActions({
     router.push("/calendar");
   }
 
+  async function saveResetPoll() {
+    setSaving(true);
+    try {
+      const response = await authFetch(`/api/events/${event.id}/reset-poll`, {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.details || "Impossible de réinitialiser le sondage");
+      }
+
+      setSaving(false);
+      setResetPollOpen(false);
+      toast.success("Sondage réinitialisé - vous pouvez envoyer une nouvelle convocation");
+      clearQueryCache();
+      router.refresh();
+    } catch (error) {
+      setSaving(false);
+      toast.error(`Erreur : ${error instanceof Error ? error.message : "Impossible de réinitialiser le sondage"}`);
+    }
+  }
+
   return (
     <>
       {locked && (
@@ -606,6 +630,16 @@ export function EventCoachActions({
         ) : (
           <><XCircle className="h-3.5 w-3.5 mr-1" />Annuler</>
         )}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className="bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+        onClick={() => setResetPollOpen(true)}
+        disabled={locked}
+      >
+        <RotateCcw className="h-3.5 w-3.5 mr-1" />
+        Réinitialiser sondage
       </Button>
       <Button
         size="sm"
@@ -913,6 +947,33 @@ export function EventCoachActions({
                 onClick={saveDelete}
               >
                 {saving ? "..." : "Supprimer définitivement"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Réinitialiser sondage */}
+      <Dialog open={resetPollOpen} onOpenChange={setResetPollOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Réinitialiser le sondage</DialogTitle>
+            <DialogDescription>
+              Toutes les réponses des joueurs seront supprimées. Vous pourrez envoyer une nouvelle convocation.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="flex gap-2 pt-1">
+              <Button type="button" variant="ghost" className="flex-1" onClick={() => setResetPollOpen(false)}>
+                Annuler
+              </Button>
+              <Button
+                type="button"
+                className="flex-1 bg-orange-600 text-white hover:bg-orange-700 font-semibold"
+                disabled={saving}
+                onClick={saveResetPoll}
+              >
+                {saving ? "..." : "Réinitialiser"}
               </Button>
             </div>
           </div>
