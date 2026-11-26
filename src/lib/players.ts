@@ -45,3 +45,29 @@ export async function fetchTeamActivePlayers(
 export async function countTeamActivePlayers(teamId: string): Promise<number> {
   return (await fetchTeamActivePlayers(teamId)).length;
 }
+
+/**
+ * Fetch players for a specific event/match (includes temporary players)
+ * Used for lineup, attendance marking, etc
+ */
+export async function fetchEventPlayers(
+  eventId: string,
+  teamId: string
+): Promise<Profile[]> {
+  const supabase = createClient();
+
+  // Get all attendances for this event (includes temp players created for this match)
+  const { data: attendances } = await supabase
+    .from("attendances")
+    .select("profile:profiles!attendances_user_id_fkey(*)")
+    .eq("event_id", eventId)
+    .eq("team_id", teamId);
+
+  if (!attendances || attendances.length === 0) return [];
+
+  const players = attendances
+    .map((a: { profile: unknown }) => a.profile as unknown as Profile | null)
+    .filter((p): p is Profile => p !== null);
+
+  return players;
+}
