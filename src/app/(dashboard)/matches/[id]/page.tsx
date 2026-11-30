@@ -58,6 +58,7 @@ import { MatchFeedback } from "@/components/match/MatchFeedback";
 import { PlayerRatings } from "@/components/match/PlayerRatings";
 import { MatchMvpCard } from "@/components/match/MatchMvpCard";
 import { MatchChecklist } from "@/components/match/MatchChecklist";
+import { MatchPrepCard } from "@/components/match/MatchPrepCard";
 import { SessionRpe } from "@/components/training/SessionRpe";
 import { WeatherWidget } from "@/components/event/WeatherWidget";
 import { TerrainImpraticable } from "@/components/event/TerrainImpraticable";
@@ -915,6 +916,9 @@ export default function MatchDetailPage() {
           endDate={match.end_date}
         />
       )}
+
+      {/* Préparation d'avant-match (plan de jeu + dossier PDF) */}
+      <MatchPrepCard eventId={matchId} teamId={currentTeam.id} isCoach={isCoach} />
 
       {/* Checklist avant-match */}
       {!matchIsOver && (

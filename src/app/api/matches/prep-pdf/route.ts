@@ -1,0 +1,217 @@
+import { NextResponse } from "next/server";
+import { getAuthUser, isTeamCoach } from "@/lib/api-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  renderMatchPrepPdf,
+  type MatchPrepPdfData,
+} from "@/lib/export/matchPrepPdf";
+
+export async function POST(req: Request) {
+  const user = await getAuthUser(req);
+  if (!user) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const teamId = body?.teamId as string | undefined;
+  const eventId = body?.eventId as string | undefined;
+  if (!teamId || !eventId) {
+    return NextResponse.json({ error: "teamId et eventId requis" }, { status: 400 });
+  }
+
+  if (!(await isTeamCoach(user.id, teamId))) {
+    return NextResponse.json({ error: "Accès réservé au coach" }, { status: 403 });
+  }
+
+  try {
+    const admin = createAdminClient();
+
+    const { data: event } = await admin
+      .from("events")
+      .select("id, team_id, type, title, opponent, event_date, meeting_time, location")
+      .eq("id", eventId)
+      .eq("team_id", teamId)
+      .maybeSingle();
+
+    if (!event) {
+      return NextResponse.json({ error: "Événement introuvable" }, { status: 404 });
+    }
+
+    const [teamRes, attendRes, agendaRes, checklistRes, prepRes, formationRes] = await Promise.all([
+      admin.from("teams").select("name").eq("id", teamId).maybeSingle(),
+      admin
+        .from("attendances")
+        .select("user_id, status")
+        .eq("event_id", eventId)
+        .eq("team_id", teamId),
+      admin
+        .from("match_agenda_items")
+        .select("label, agenda_time, sort_order")
+        .eq("event_id", eventId)
+        .order("sort_order", { ascending: true }),
+      admin
+        .from("match_checklist_items")
+        .select("label, sort_order")
+        .eq("event_id", eventId)
+        .order("sort_order", { ascending: true }),
+      admin.from("match_prep").select("*").eq("event_id", eventId).maybeSingle(),
+      admin
+        .from("formations")
+        .select("name, formation_data")
+        .eq("event_id", eventId)
+        .eq("team_id", teamId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    const attendances = (attendRes.data || []) as { user_id: string; status: string }[];
+
+    interface FormationData {
+      positions?: { player_id: string | null; label: string }[];
+      bench?: (string | null)[];
+      captain_id?: string | null;
+    }
+    const formation = formationRes.data as
+      | { name: string; formation_data: FormationData }
+      | null;
+    const fd = formation?.formation_data;
+
+    // Tous les profils nécessaires (convocations + composition)
+    const idSet = new Set<string>();
+    for (const a of attendances) if (a.user_id) idSet.add(a.user_id);
+    for (const p of fd?.positions || []) if (p.player_id) idSet.add(p.player_id);
+    for (const b of fd?.bench || []) if (b) idSet.add(b);
+    if (fd?.captain_id) idSet.add(fd.captain_id);
+
+    let profileMap = new Map<string, { name: string; number: number | null }>();
+    if (idSet.size > 0) {
+      const { data: profiles } = await admin
+        .from("profiles")
+        .select("id, first_name, last_name, shirt_number")
+        .in("id", Array.from(idSet));
+      profileMap = new Map(
+        (profiles || []).map((p) => {
+          const name = `${p.first_name || ""} ${p.last_name || ""}`.trim() || "Joueur";
+          return [p.id as string, { name, number: (p.shirt_number as number | null) ?? null }];
+        })
+      );
+    }
+
+    const nameOf = (id: string | null | undefined): string => {
+      if (!id) return "";
+      const p = profileMap.get(id);
+      if (!p) return "Joueur";
+      return p.number != null ? `${p.number} - ${p.name}` : p.name;
+    };
+
+    const lineup: MatchPrepPdfData["lineup"] = formation
+      ? {
+          formationName: formation.name || "Composition",
+          starters: (fd?.positions || [])
+            .filter((p) => p.player_id && profileMap.has(p.player_id))
+            .map((p) => {
+              const profile = profileMap.get(p.player_id!)!;
+              return {
+                label: p.label || "",
+                player: {
+                  name: profile.name,
+                  number: profile.number,
+                  captain: fd?.captain_id === p.player_id,
+                },
+              };
+            }),
+          bench: (fd?.bench || [])
+            .filter((id): id is string => !!id && profileMap.has(id))
+            .map((id) => {
+              const profile = profileMap.get(id)!;
+              return {
+                name: profile.name,
+                number: profile.number,
+                captain: fd?.captain_id === id,
+              };
+            }),
+        }
+      : null;
+
+    const groups = {
+      present: [] as string[],
+      late: [] as string[],
+      absent: [] as string[],
+      pending: [] as string[],
+    };
+    for (const a of attendances) {
+      const label = nameOf(a.user_id);
+      if (!label) continue;
+      if (a.status === "present") groups.present.push(label);
+      else if (a.status === "late") groups.late.push(label);
+      else if (a.status === "pending") groups.pending.push(label);
+      else groups.absent.push(label);
+    }
+
+    const prep = prepRes.data as
+      | {
+          objectives?: unknown;
+          instructions: string | null;
+          opponent_strengths: string | null;
+          opponent_weaknesses: string | null;
+          key_players: string | null;
+          set_pieces: string | null;
+        }
+      | null;
+
+    const eventDate = new Date(event.event_date as string);
+    const dateLabel = eventDate.toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const timeLabel = eventDate.toLocaleTimeString("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const pdfData: MatchPrepPdfData = {
+      teamName: (teamRes.data as { name?: string } | null)?.name || "Équipe",
+      title: (event.title as string) || "Match",
+      opponent: (event.opponent as string | null) ?? null,
+      dateLabel,
+      timeLabel,
+      meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,
+      location: (event.location as string | null) ?? null,
+      prep: prep
+        ? {
+            objectives: Array.isArray(prep.objectives)
+              ? (prep.objectives as unknown[]).filter((o): o is string => typeof o === "string")
+              : [],
+            instructions: prep.instructions,
+            opponent_strengths: prep.opponent_strengths,
+            opponent_weaknesses: prep.opponent_weaknesses,
+            key_players: prep.key_players,
+            set_pieces: prep.set_pieces,
+          }
+        : null,
+      lineup,
+      agenda: ((agendaRes.data || []) as { label: string; agenda_time: string | null }[]).map((a) => ({
+        time: a.agenda_time,
+        label: a.label,
+      })),
+      checklist: ((checklistRes.data || []) as { label: string }[]).map((c) => c.label),
+      attendees: groups,
+      exportedAt: new Date().toLocaleDateString("fr-FR"),
+    };
+
+    const pdfBuffer = await renderMatchPrepPdf(pdfData);
+
+    return NextResponse.json({
+      pdf: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
+    });
+  } catch (e) {
+    console.error("[matches/prep-pdf] échec rendu:", e);
+    return NextResponse.json(
+      { error: "Erreur lors de la génération du PDF" },
+      { status: 500 }
+    );
+  }
+}

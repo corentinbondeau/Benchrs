@@ -21,6 +21,7 @@ interface PosterData {
   scoreThem: number | null;
   result: "win" | "loss" | "draw" | null;
   scorers: { name: string; goals: number }[];
+  assists: { name: string; assists: number }[];
   mvp: { name: string; votes: number } | null;
   location: string | null;
 }
@@ -51,7 +52,7 @@ async function fetchPosterData(teamId: string, eventId: string): Promise<PosterD
   const [{ data: stats }, { data: motm }] = await Promise.all([
     supabase
       .from("match_stats")
-      .select("player_id, goals, profile:profiles!match_stats_player_id_fkey(first_name, last_name)")
+      .select("player_id, goals, assists, profile:profiles!match_stats_player_id_fkey(first_name, last_name)")
       .eq("event_id", eventId)
       .eq("team_id", teamId),
     supabase.from("motm_votes").select("candidate_id").eq("event_id", eventId),
@@ -60,6 +61,7 @@ async function fetchPosterData(teamId: string, eventId: string): Promise<PosterD
   interface StatRow {
     player_id: string;
     goals: number;
+    assists: number;
     profile: { first_name: string; last_name: string } | null;
   }
   const statRows = (stats || []) as unknown as StatRow[];
@@ -81,6 +83,17 @@ async function fetchPosterData(teamId: string, eventId: string): Promise<PosterD
   }
   const scorers = [...scorerMap.values()].sort((a, b) => b.goals - a.goals).slice(0, 4);
 
+  const assistMap = new Map<string, { name: string; assists: number }>();
+  for (const s of statRows) {
+    if ((s.assists || 0) > 0) {
+      const name = s.profile ? `${s.profile.first_name} ${s.profile.last_name}`.trim() : "Joueur";
+      const cur = assistMap.get(s.player_id) ?? { name, assists: 0 };
+      cur.assists += s.assists;
+      assistMap.set(s.player_id, cur);
+    }
+  }
+  const assists = [...assistMap.values()].sort((a, b) => b.assists - a.assists).slice(0, 3);
+
   const voteCounts = new Map<string, number>();
   for (const v of (motm || []) as { candidate_id: string }[]) {
     voteCounts.set(v.candidate_id, (voteCounts.get(v.candidate_id) ?? 0) + 1);
@@ -99,6 +112,7 @@ async function fetchPosterData(teamId: string, eventId: string): Promise<PosterD
     scoreThem: ev?.score_them ?? null,
     result: ev?.match_result ?? null,
     scorers,
+    assists,
     mvp,
     location: ev?.location ?? null,
   };
@@ -139,35 +153,67 @@ export function MatchPoster({
     };
   }, [open, loadData]);
 
-  async function exportImage() {
-    if (!posterRef.current || !data) return;
+  async function buildImage(format: "png" | "jpeg") {
+    if (!posterRef.current || !data) throw new Error("Affiche indisponible");
+    const mod = await import("html-to-image");
+    const options = { pixelRatio: 2, cacheBust: true, backgroundColor: "#0B1E3A" } as const;
+    const dataUrl =
+      format === "png"
+        ? await mod.toPng(posterRef.current, options)
+        : await mod.toJpeg(posterRef.current, { ...options, quality: 0.95 });
+    const blob = await (await fetch(dataUrl)).blob();
+    const ext = format === "png" ? "png" : "jpg";
+    const mime = format === "png" ? "image/png" : "image/jpeg";
+    const file = new File([blob], `affiche-match-${data.eventDate.slice(0, 10)}.${ext}`, {
+      type: mime,
+    });
+    return { dataUrl, file };
+  }
+
+  function downloadImage(dataUrl: string, file: File) {
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = file.name;
+    a.click();
+  }
+
+  async function shareImage() {
+    if (!data) return;
     setExporting(true);
     try {
-      const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(posterRef.current, { pixelRatio: 2, cacheBust: true });
-      const blob = await (await fetch(dataUrl)).blob();
-      const file = new File([blob], `affiche-match-${data.eventDate.slice(0, 10)}.png`, {
-        type: "image/png",
-      });
+      const { dataUrl, file } = await buildImage("png");
       const shareData = {
         files: [file],
         title: "Affiche de match",
-        text: data.scoreUs != null && data.scoreThem != null
-          ? `${data.teamName} ${data.scoreUs} - ${data.scoreThem} ${data.opponent ?? ""}`.trim()
-          : `${data.teamName} — ${data.opponent ?? "Match"}`,
+        text:
+          data.scoreUs != null && data.scoreThem != null
+            ? `${data.teamName} ${data.scoreUs} - ${data.scoreThem} ${data.opponent ?? ""}`.trim()
+            : `${data.teamName} — ${data.opponent ?? "Match"}`,
       };
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share(shareData);
       } else {
-        const a = document.createElement("a");
-        a.href = dataUrl;
-        a.download = file.name;
-        a.click();
+        downloadImage(dataUrl, file);
       }
       toast.success("Affiche partagée");
     } catch (e) {
-      console.error("[poster] export error:", e);
+      console.error("[poster] share error:", e);
       toast.error("Partage non disponible sur cet appareil");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function exportImage(format: "png" | "jpeg") {
+    if (!posterRef.current || !data) return;
+    setExporting(true);
+    try {
+      const { dataUrl, file } = await buildImage(format);
+      downloadImage(dataUrl, file);
+      toast.success(`Affiche téléchargée (${format.toUpperCase()})`);
+    } catch (e) {
+      console.error("[poster] export error:", e);
+      toast.error("Export de l'affiche impossible");
     } finally {
       setExporting(false);
     }
@@ -243,6 +289,20 @@ export function MatchPoster({
                   </div>
                 )}
 
+                {data.assists.length > 0 && (
+                  <div className="mt-3 rounded-lg bg-white/10 p-3">
+                    <p className="text-[10px] uppercase tracking-widest text-[var(--color-gold)] mb-1.5">Passeurs</p>
+                    <div className="space-y-0.5">
+                      {data.assists.map((a, i) => (
+                        <p key={i} className="text-sm flex justify-between">
+                          <span>{a.name}</span>
+                          <span className="font-bold">🅰️ {a.assists}</span>
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {data.mvp && (
                   <div className="mt-3 rounded-lg border border-[var(--color-gold)]/50 bg-[var(--color-gold)]/10 p-3">
                     <p className="text-[10px] uppercase tracking-widest text-[var(--color-gold)] mb-1">
@@ -258,13 +318,18 @@ export function MatchPoster({
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button className="flex-1" onClick={exportImage} disabled={exporting}>
+            <div className="flex flex-wrap gap-2">
+              <Button className="flex-1 min-w-[7rem]" onClick={shareImage} disabled={exporting}>
                 {exporting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Share2 className="h-4 w-4 mr-1" />}
                 Partager
               </Button>
-              <Button variant="outline" onClick={exportImage} disabled={exporting}>
-                <Download className="h-4 w-4" />
+              <Button variant="outline" onClick={() => exportImage("png")} disabled={exporting}>
+                <Download className="h-4 w-4 mr-1" />
+                PNG
+              </Button>
+              <Button variant="outline" onClick={() => exportImage("jpeg")} disabled={exporting}>
+                <Download className="h-4 w-4 mr-1" />
+                JPEG
               </Button>
             </div>
           </div>

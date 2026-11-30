@@ -782,6 +782,21 @@ export interface MatchAgendaItem {
   created_at: string;
 }
 
+export interface MatchPrep {
+  id: string;
+  event_id: string;
+  team_id: string;
+  objectives: string[];
+  instructions: string | null;
+  opponent_strengths: string | null;
+  opponent_weaknesses: string | null;
+  key_players: string | null;
+  set_pieces: string | null;
+  created_by: string | null;
+  updated_at: string;
+  created_at: string;
+}
+
 export interface Tournament {
   id: string;
   team_id: string;
