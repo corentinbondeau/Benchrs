@@ -687,7 +687,7 @@ function ExPitchMarkings({ view }: { view: NonNullable<ExerciseSchematic["view"]
   );
 }
 
-function ExerciseSchematicSvg({ schema }: { schema: ExerciseSchematic }) {
+export function ExerciseSchematicSvg({ schema }: { schema: ExerciseSchematic }) {
   function renderEl(el: ExerciseSchematicElement) {
     if (el.type === "player") {
       const team = el.team || "att";

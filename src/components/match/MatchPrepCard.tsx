@@ -3,14 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api-client";
+import { fetchTeamActivePlayers } from "@/lib/players";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { FileDown, Loader2, Lock, Plus, Save, X } from "lucide-react";
+import {
+  ExerciseSchematicDialog,
+  ExerciseSchematicView,
+} from "@/components/training/ExerciseSchematic";
+import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import type { MatchPrep } from "@/types";
+import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile } from "@/types";
 
 interface MatchPrepCardProps {
   eventId: string;
@@ -18,35 +23,59 @@ interface MatchPrepCardProps {
   isCoach: boolean;
 }
 
-const EMPTY_PREP = {
-  objectives: [] as string[],
+interface PrepForm {
+  objectives: string[];
+  instructions: string;
+  instructions_schema: ExerciseSchematic | null;
+  opponent_strengths: string;
+  opponent_weaknesses: string;
+  set_pieces: MatchSetPiece[];
+}
+
+const EMPTY_PREP: PrepForm = {
+  objectives: [],
   instructions: "",
+  instructions_schema: null,
   opponent_strengths: "",
   opponent_weaknesses: "",
-  key_players: "",
-  set_pieces: "",
+  set_pieces: [],
 };
 
-function toForm(prep: MatchPrep | null) {
+const SET_PIECE_TYPES: { value: MatchSetPieceType; label: string }[] = [
+  { value: "free_kick_left", label: "Coup franc — côté gauche" },
+  { value: "free_kick_right", label: "Coup franc — côté droit" },
+  { value: "corner_left", label: "Corner — côté gauche" },
+  { value: "corner_right", label: "Corner — côté droit" },
+];
+
+function setPieceLabel(type: MatchSetPieceType): string {
+  return SET_PIECE_TYPES.find((t) => t.value === type)?.label ?? type;
+}
+
+function toForm(prep: MatchPrep | null): PrepForm {
   if (!prep) return EMPTY_PREP;
   return {
     objectives: Array.isArray(prep.objectives) ? prep.objectives : [],
     instructions: prep.instructions ?? "",
+    instructions_schema: prep.instructions_schema ?? null,
     opponent_strengths: prep.opponent_strengths ?? "",
     opponent_weaknesses: prep.opponent_weaknesses ?? "",
-    key_players: prep.key_players ?? "",
-    set_pieces: prep.set_pieces ?? "",
+    set_pieces: Array.isArray(prep.set_pieces_data) ? prep.set_pieces_data : [],
   };
 }
 
-function isEmpty(form: typeof EMPTY_PREP) {
+function hasSchema(schema: ExerciseSchematic | null | undefined): boolean {
+  return !!schema && Array.isArray(schema.elements) && schema.elements.length > 0;
+}
+
+function isEmpty(form: PrepForm): boolean {
   return (
     form.objectives.length === 0 &&
     !form.instructions.trim() &&
+    !hasSchema(form.instructions_schema) &&
     !form.opponent_strengths.trim() &&
     !form.opponent_weaknesses.trim() &&
-    !form.key_players.trim() &&
-    !form.set_pieces.trim()
+    form.set_pieces.length === 0
   );
 }
 
@@ -61,30 +90,40 @@ function ReadBlock({ label, value }: { label: string; value: string }) {
 }
 
 export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) {
-  const [form, setForm] = useState(EMPTY_PREP);
+  const [form, setForm] = useState<PrepForm>(EMPTY_PREP);
+  const [players, setPlayers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [objectiveInput, setObjectiveInput] = useState("");
+  const [newSetPieceType, setNewSetPieceType] = useState<MatchSetPieceType>("free_kick_left");
+  const [schematicEdit, setSchematicEdit] = useState<{
+    target: "instructions" | string;
+    schema: ExerciseSchematic;
+  } | null>(null);
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const { data } = await supabase
-      .from("match_prep")
-      .select("*")
-      .eq("event_id", eventId)
-      .maybeSingle();
-    return (data as MatchPrep | null) ?? null;
-  }, [eventId]);
+    const [prepRes, activePlayers] = await Promise.all([
+      supabase.from("match_prep").select("*").eq("event_id", eventId).maybeSingle(),
+      fetchTeamActivePlayers(teamId),
+    ]);
+    return {
+      prep: (prepRes.data as MatchPrep | null) ?? null,
+      players: activePlayers.sort(
+        (a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999)
+      ),
+    };
+  }, [eventId, teamId]);
 
   useEffect(() => {
     let cancelled = false;
     load()
-      .then((prep) => {
-        if (!cancelled) {
-          setForm(toForm(prep));
-          setLoading(false);
-        }
+      .then(({ prep, players: loadedPlayers }) => {
+        if (cancelled) return;
+        setForm(toForm(prep));
+        setPlayers(loadedPlayers);
+        setLoading(false);
       })
       .catch(() => {
         if (!cancelled) setLoading(false);
@@ -94,8 +133,15 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
     };
   }, [load]);
 
-  function setField<K extends keyof typeof EMPTY_PREP>(key: K, value: (typeof EMPTY_PREP)[K]) {
+  function setField<K extends keyof PrepForm>(key: K, value: PrepForm[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function playerName(id: string | null): string {
+    if (!id) return "";
+    const p = players.find((pl) => pl.id === id);
+    if (!p) return "Joueur";
+    return p.shirt_number != null ? `${p.first_name} ${p.last_name} (#${p.shirt_number})` : `${p.first_name} ${p.last_name}`;
   }
 
   function addObjective() {
@@ -116,6 +162,56 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
     );
   }
 
+  function addSetPiece() {
+    setField("set_pieces", [
+      ...form.set_pieces,
+      {
+        id: crypto.randomUUID(),
+        type: newSetPieceType,
+        taker_id: null,
+        note: "",
+        schema: null,
+      },
+    ]);
+  }
+
+  function updateSetPiece(id: string, patch: Partial<MatchSetPiece>) {
+    setField(
+      "set_pieces",
+      form.set_pieces.map((sp) => (sp.id === id ? { ...sp, ...patch } : sp))
+    );
+  }
+
+  function removeSetPiece(id: string) {
+    setField(
+      "set_pieces",
+      form.set_pieces.filter((sp) => sp.id !== id)
+    );
+  }
+
+  function openInstructionsSchema() {
+    setSchematicEdit({ target: "instructions", schema: form.instructions_schema ?? { elements: [] } });
+  }
+
+  function openSetPieceSchema(id: string) {
+    const sp = form.set_pieces.find((s) => s.id === id);
+    setSchematicEdit({ target: id, schema: sp?.schema ?? { elements: [] } });
+  }
+
+  function saveSchematic() {
+    if (!schematicEdit) return;
+    const { target, schema } = schematicEdit;
+    if (target === "instructions") {
+      setForm((prev) => ({ ...prev, instructions_schema: schema }));
+    } else {
+      setForm((prev) => ({
+        ...prev,
+        set_pieces: prev.set_pieces.map((sp) => (sp.id === target ? { ...sp, schema } : sp)),
+      }));
+    }
+    setSchematicEdit(null);
+  }
+
   async function save() {
     setSaving(true);
     try {
@@ -126,10 +222,10 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           team_id: teamId,
           objectives: form.objectives,
           instructions: form.instructions.trim() || null,
+          instructions_schema: form.instructions_schema,
           opponent_strengths: form.opponent_strengths.trim() || null,
           opponent_weaknesses: form.opponent_weaknesses.trim() || null,
-          key_players: form.key_players.trim() || null,
-          set_pieces: form.set_pieces.trim() || null,
+          set_pieces_data: form.set_pieces,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "event_id" }
@@ -258,9 +354,14 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
 
         {/* Consignes */}
         {readOnly ? (
-          <ReadBlock label="Consignes tactiques" value={form.instructions} />
+          <>
+            <ReadBlock label="Consignes tactiques" value={form.instructions} />
+            {hasSchema(form.instructions_schema) && (
+              <ExerciseSchematicView schema={form.instructions_schema} />
+            )}
+          </>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="prep-instructions">Consignes tactiques</Label>
             <Textarea
               id="prep-instructions"
@@ -269,6 +370,25 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
               placeholder="Plan de jeu, animation, relances, placement…"
               rows={3}
             />
+            <div className="flex items-center gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={openInstructionsSchema}>
+                <Shapes className="h-3.5 w-3.5 mr-1" />
+                {hasSchema(form.instructions_schema) ? "Modifier le schéma" : "Ajouter un schéma"}
+              </Button>
+              {hasSchema(form.instructions_schema) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setField("instructions_schema", null)}
+                >
+                  Retirer
+                </Button>
+              )}
+            </div>
+            {hasSchema(form.instructions_schema) && (
+              <ExerciseSchematicView schema={form.instructions_schema} />
+            )}
           </div>
         )}
 
@@ -303,35 +423,112 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           )}
         </div>
 
-        {/* Joueurs clés + coups de pied arrêtés */}
-        {readOnly ? (
-          <>
-            <ReadBlock label="Joueurs clés adverses" value={form.key_players} />
-            <ReadBlock label="Coups de pied arrêtés" value={form.set_pieces} />
-          </>
-        ) : (
-          <>
-            <div className="space-y-1.5">
-              <Label htmlFor="prep-key-players">Joueurs clés adverses</Label>
-              <Textarea
-                id="prep-key-players"
-                value={form.key_players}
-                onChange={(e) => setField("key_players", e.target.value)}
-                rows={2}
-              />
+        {/* Coups de pied arrêtés */}
+        <div className="space-y-2">
+          <Label>Coups de pied arrêtés</Label>
+
+          {form.set_pieces.length === 0 && readOnly && (
+            <p className="text-sm text-muted-foreground">Aucun coup de pied arrêté préparé.</p>
+          )}
+
+          <div className="space-y-3">
+            {form.set_pieces.map((sp) => (
+              <div key={sp.id} className="rounded-lg border border-border p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-[var(--color-royal)]">{setPieceLabel(sp.type)}</p>
+                  {!readOnly && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => removeSetPiece(sp.id)}
+                      aria-label="Supprimer ce coup de pied arrêté"
+                    >
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    </Button>
+                  )}
+                </div>
+
+                {readOnly ? (
+                  <>
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Tireur : </span>
+                      {sp.taker_id ? playerName(sp.taker_id) : "Non défini"}
+                    </p>
+                    <ReadBlock label="Consigne" value={sp.note} />
+                    {hasSchema(sp.schema) && <ExerciseSchematicView schema={sp.schema} />}
+                  </>
+                ) : (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`sp-taker-${sp.id}`} className="text-xs">Tireur</Label>
+                      <select
+                        id={`sp-taker-${sp.id}`}
+                        value={sp.taker_id ?? ""}
+                        onChange={(e) => updateSetPiece(sp.id, { taker_id: e.target.value || null })}
+                        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                      >
+                        <option value="">— Choisir un joueur —</option>
+                        {players.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.shirt_number != null ? `#${p.shirt_number} ` : ""}
+                            {p.first_name} {p.last_name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <Input
+                      value={sp.note}
+                      onChange={(e) => updateSetPiece(sp.id, { note: e.target.value })}
+                      placeholder="Consigne / déclenchement (ex : premier poteau)"
+                    />
+                    <div className="flex items-center gap-2">
+                      <Button type="button" size="sm" variant="outline" onClick={() => openSetPieceSchema(sp.id)}>
+                        <Shapes className="h-3.5 w-3.5 mr-1" />
+                        {hasSchema(sp.schema) ? "Modifier le schéma" : "Ajouter un schéma"}
+                      </Button>
+                      {hasSchema(sp.schema) && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => updateSetPiece(sp.id, { schema: null })}
+                        >
+                          Retirer
+                        </Button>
+                      )}
+                    </div>
+                    {hasSchema(sp.schema) && <ExerciseSchematicView schema={sp.schema} />}
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {!readOnly && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-type" className="text-xs">Type</Label>
+                <select
+                  id="sp-type"
+                  value={newSetPieceType}
+                  onChange={(e) => setNewSetPieceType(e.target.value as MatchSetPieceType)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                >
+                  {SET_PIECE_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button type="button" size="sm" variant="outline" onClick={addSetPiece}>
+                <Plus className="h-3.5 w-3.5 mr-1" />
+                Ajouter
+              </Button>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="prep-set-pieces">Coups de pied arrêtés</Label>
-              <Textarea
-                id="prep-set-pieces"
-                value={form.set_pieces}
-                onChange={(e) => setField("set_pieces", e.target.value)}
-                placeholder="Corners, coups francs, touches longues…"
-                rows={2}
-              />
-            </div>
-          </>
-        )}
+          )}
+        </div>
 
         {isCoach && (
           <div className="flex justify-end">
@@ -342,6 +539,16 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           </div>
         )}
       </CardContent>
+
+      <ExerciseSchematicDialog
+        open={!!schematicEdit}
+        onOpenChange={(v) => {
+          if (!v) setSchematicEdit(null);
+        }}
+        value={schematicEdit?.schema ?? { elements: [] }}
+        onChange={(s) => setSchematicEdit((prev) => (prev ? { ...prev, schema: s } : prev))}
+        onSave={saveSchematic}
+      />
     </Card>
   );
 }

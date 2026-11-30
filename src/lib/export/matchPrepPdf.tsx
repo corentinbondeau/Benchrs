@@ -1,6 +1,8 @@
 import "server-only";
 import React from "react";
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
+import { ExerciseSchematicSvg } from "@/lib/training/pdf";
+import type { ExerciseSchematic } from "@/types";
 
 const NAVY = "#102A43";
 const GOLD = "#F6C453";
@@ -21,6 +23,13 @@ export interface MatchPrepPdfLineup {
   bench: MatchPrepPdfLineupPlayer[];
 }
 
+export interface MatchPrepPdfSetPiece {
+  label: string;
+  taker: string;
+  note: string | null;
+  schema: ExerciseSchematic | null;
+}
+
 export interface MatchPrepPdfData {
   teamName: string;
   title: string;
@@ -32,10 +41,10 @@ export interface MatchPrepPdfData {
   prep: {
     objectives: string[];
     instructions: string | null;
+    instructions_schema: ExerciseSchematic | null;
     opponent_strengths: string | null;
     opponent_weaknesses: string | null;
-    key_players: string | null;
-    set_pieces: string | null;
+    set_pieces: MatchPrepPdfSetPiece[];
   } | null;
   lineup: MatchPrepPdfLineup | null;
   agenda: { time: string | null; label: string }[];
@@ -210,6 +219,24 @@ const styles = StyleSheet.create({
     color: "#A0AEC0",
     fontStyle: "italic",
   },
+  schematicBox: {
+    marginTop: 6,
+    marginBottom: 6,
+    alignItems: "center",
+  },
+  setPieceCard: {
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 6,
+    padding: 8,
+    marginBottom: 8,
+  },
+  setPieceTitle: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: ROYAL,
+    marginBottom: 2,
+  },
 });
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -314,18 +341,23 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
           </>
         )}
 
-        {data.prep && hasText(data.prep.instructions) && (
+        {data.prep && (hasText(data.prep.instructions) || data.prep.instructions_schema) && (
           <>
             <SectionTitle>Consignes tactiques</SectionTitle>
-            <Text style={styles.paragraph}>{data.prep.instructions}</Text>
+            {hasText(data.prep.instructions) && (
+              <Text style={styles.paragraph}>{data.prep.instructions}</Text>
+            )}
+            {data.prep.instructions_schema &&
+              data.prep.instructions_schema.elements.length > 0 && (
+                <View style={styles.schematicBox}>
+                  <ExerciseSchematicSvg schema={data.prep.instructions_schema} />
+                </View>
+              )}
           </>
         )}
 
         {data.prep &&
-          (hasText(data.prep.opponent_strengths) ||
-            hasText(data.prep.opponent_weaknesses) ||
-            hasText(data.prep.key_players) ||
-            hasText(data.prep.set_pieces)) && (
+          (hasText(data.prep.opponent_strengths) || hasText(data.prep.opponent_weaknesses)) && (
             <>
               <SectionTitle>Analyse de l&apos;adversaire</SectionTitle>
               <View style={styles.twoCols}>
@@ -336,12 +368,6 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
                       <Text style={styles.paragraph}>{data.prep.opponent_strengths}</Text>
                     </>
                   )}
-                  {hasText(data.prep.key_players) && (
-                    <>
-                      <Text style={styles.colTitle}>Joueurs clés</Text>
-                      <Text style={styles.paragraph}>{data.prep.key_players}</Text>
-                    </>
-                  )}
                 </View>
                 <View style={styles.col}>
                   {hasText(data.prep.opponent_weaknesses) && (
@@ -350,16 +376,30 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
                       <Text style={styles.paragraph}>{data.prep.opponent_weaknesses}</Text>
                     </>
                   )}
-                  {hasText(data.prep.set_pieces) && (
-                    <>
-                      <Text style={styles.colTitle}>Coups de pied arrêtés</Text>
-                      <Text style={styles.paragraph}>{data.prep.set_pieces}</Text>
-                    </>
-                  )}
                 </View>
               </View>
             </>
           )}
+
+        {data.prep && data.prep.set_pieces.length > 0 && (
+          <>
+            <SectionTitle>Coups de pied arrêtés</SectionTitle>
+            {data.prep.set_pieces.map((sp, i) => (
+              <View key={i} style={styles.setPieceCard} wrap={false}>
+                <Text style={styles.setPieceTitle}>{sp.label}</Text>
+                <Text style={{ fontSize: 9, color: "#486581", paddingVertical: 1 }}>
+                  Tireur : {sp.taker || "Non défini"}
+                </Text>
+                {hasText(sp.note) && <Text style={styles.paragraph}>{sp.note}</Text>}
+                {sp.schema && sp.schema.elements.length > 0 && (
+                  <View style={styles.schematicBox}>
+                    <ExerciseSchematicSvg schema={sp.schema} />
+                  </View>
+                )}
+              </View>
+            ))}
+          </>
+        )}
 
         {data.agenda.length > 0 && (
           <>

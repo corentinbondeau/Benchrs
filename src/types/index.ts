@@ -788,13 +788,23 @@ export interface MatchPrep {
   team_id: string;
   objectives: string[];
   instructions: string | null;
+  instructions_schema?: ExerciseSchematic | null;
   opponent_strengths: string | null;
   opponent_weaknesses: string | null;
-  key_players: string | null;
-  set_pieces: string | null;
+  set_pieces_data?: MatchSetPiece[];
   created_by: string | null;
   updated_at: string;
   created_at: string;
+}
+
+export type MatchSetPieceType = "free_kick_left" | "free_kick_right" | "corner_left" | "corner_right";
+
+export interface MatchSetPiece {
+  id: string;
+  type: MatchSetPieceType;
+  taker_id: string | null;
+  note: string;
+  schema: ExerciseSchematic | null;
 }
 
 export interface Tournament {

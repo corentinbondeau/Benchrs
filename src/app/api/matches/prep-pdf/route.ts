@@ -5,6 +5,7 @@ import {
   renderMatchPrepPdf,
   type MatchPrepPdfData,
 } from "@/lib/export/matchPrepPdf";
+import type { ExerciseSchematic } from "@/types";
 
 export async function POST(req: Request) {
   const user = await getAuthUser(req);
@@ -67,6 +68,32 @@ export async function POST(req: Request) {
 
     const attendances = (attendRes.data || []) as { user_id: string; status: string }[];
 
+    const prepRaw = prepRes.data as
+      | {
+          objectives?: unknown;
+          instructions: string | null;
+          instructions_schema: unknown;
+          opponent_strengths: string | null;
+          opponent_weaknesses: string | null;
+          set_pieces_data?: unknown;
+        }
+      | null;
+
+    const SET_PIECE_LABELS: Record<string, string> = {
+      free_kick_left: "Coup franc — côté gauche",
+      free_kick_right: "Coup franc — côté droit",
+      corner_left: "Corner — côté gauche",
+      corner_right: "Corner — côté droit",
+    };
+    const setPiecesRaw = Array.isArray(prepRaw?.set_pieces_data)
+      ? (prepRaw!.set_pieces_data as {
+          type?: string;
+          taker_id?: string | null;
+          note?: string;
+          schema?: unknown;
+        }[])
+      : [];
+
     interface FormationData {
       positions?: { player_id: string | null; label: string }[];
       bench?: (string | null)[];
@@ -77,12 +104,13 @@ export async function POST(req: Request) {
       | null;
     const fd = formation?.formation_data;
 
-    // Tous les profils nécessaires (convocations + composition)
+    // Tous les profils nécessaires (convocations + composition + tireurs CPA)
     const idSet = new Set<string>();
     for (const a of attendances) if (a.user_id) idSet.add(a.user_id);
     for (const p of fd?.positions || []) if (p.player_id) idSet.add(p.player_id);
     for (const b of fd?.bench || []) if (b) idSet.add(b);
     if (fd?.captain_id) idSet.add(fd.captain_id);
+    for (const sp of setPiecesRaw) if (sp.taker_id) idSet.add(sp.taker_id);
 
     let profileMap = new Map<string, { name: string; number: number | null }>();
     if (idSet.size > 0) {
@@ -149,17 +177,6 @@ export async function POST(req: Request) {
       else groups.absent.push(label);
     }
 
-    const prep = prepRes.data as
-      | {
-          objectives?: unknown;
-          instructions: string | null;
-          opponent_strengths: string | null;
-          opponent_weaknesses: string | null;
-          key_players: string | null;
-          set_pieces: string | null;
-        }
-      | null;
-
     const eventDate = new Date(event.event_date as string);
     const dateLabel = eventDate.toLocaleDateString("fr-FR", {
       weekday: "long",
@@ -180,16 +197,21 @@ export async function POST(req: Request) {
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,
       location: (event.location as string | null) ?? null,
-      prep: prep
+      prep: prepRaw
         ? {
-            objectives: Array.isArray(prep.objectives)
-              ? (prep.objectives as unknown[]).filter((o): o is string => typeof o === "string")
+            objectives: Array.isArray(prepRaw.objectives)
+              ? (prepRaw.objectives as unknown[]).filter((o): o is string => typeof o === "string")
               : [],
-            instructions: prep.instructions,
-            opponent_strengths: prep.opponent_strengths,
-            opponent_weaknesses: prep.opponent_weaknesses,
-            key_players: prep.key_players,
-            set_pieces: prep.set_pieces,
+            instructions: prepRaw.instructions,
+            instructions_schema: (prepRaw.instructions_schema as ExerciseSchematic | null) ?? null,
+            opponent_strengths: prepRaw.opponent_strengths,
+            opponent_weaknesses: prepRaw.opponent_weaknesses,
+            set_pieces: setPiecesRaw.map((sp) => ({
+              label: SET_PIECE_LABELS[sp.type || ""] || "Coup de pied arrêté",
+              taker: nameOf(sp.taker_id ?? null),
+              note: sp.note || null,
+              schema: (sp.schema as ExerciseSchematic | null) ?? null,
+            })),
           }
         : null,
       lineup,
