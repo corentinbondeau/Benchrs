@@ -235,6 +235,12 @@ export function EventCoachActions({
       toast.error("L'heure de fin doit être postérieure à l'heure de début.");
       return;
     }
+    // Un évènement passé ne peut être « reporté » qu'en le déplaçant vers une
+    // date future (la base refuse un report vers le passé — cf. migration 135).
+    if (isEventLocked(event.event_date, event.end_date) && isEventLocked(reportDate, reportEndDate || null)) {
+      toast.error("Choisissez une nouvelle date future pour reporter cet évènement passé.");
+      return;
+    }
     setSaving(true);
     const supabase = createClient();
     // Un report décale aussi la date limite de réponse : elle reste alignée
@@ -595,7 +601,7 @@ export function EventCoachActions({
       {locked && (
         <div className="flex w-full items-center gap-2 rounded-md bg-white/10 border border-white/20 px-3 py-2 text-xs text-white">
           <Info className="h-3.5 w-3.5 shrink-0" />
-          Évènement passé — planification verrouillée
+          Évènement passé — planification verrouillée (seul le report reste possible)
         </div>
       )}
       <Button
@@ -603,10 +609,9 @@ export function EventCoachActions({
         variant="outline"
         className="bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={openReport}
-        disabled={locked}
       >
         <CalendarClock className="h-3.5 w-3.5 mr-1" />
-        Reporter
+        {locked ? "Reporter (évènement passé)" : "Reporter"}
       </Button>
       <Button
         size="sm"
