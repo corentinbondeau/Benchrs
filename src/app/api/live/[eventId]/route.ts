@@ -35,7 +35,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
   const halfDuration = (settings as { half_duration?: number } | null)?.half_duration ?? 45;
 
   // Charger les données enrichies du match en parallèle
-  const [eventsRes, playersRes, statsRes, lineupsRes, formationRes] = await Promise.all([
+  // ⚠️ `team_members` n'a PAS de FK vers `profiles` (user_id → auth.users) :
+  // un embed `profiles!inner(...)` échoue silencieusement (data null) → tous
+  // les joueurs tombaient sur « Inconnu ». On résout donc les profils en 2
+  // requêtes (ids → profiles), et on inclut TOUS les joueurs référencés par
+  // les events/stats/composition (joueurs temporaires, joueurs partis).
+  const [eventsRes, membersRes, statsRes, lineupsRes, formationRes] = await Promise.all([
     admin
       .from("match_events")
       .select("event_type, player_id, related_player_id, minute, notes")
@@ -44,8 +49,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
       .order("minute", { ascending: true, nullsFirst: false }),
     admin
       .from("team_members")
-      .select("profiles!inner(id, first_name, last_name, shirt_number)")
-      .eq("team_id", event.team_id),
+      .select("user_id")
+      .eq("team_id", event.team_id)
+      .eq("role", "player"),
     admin
       .from("match_stats")
       .select("player_id, goals, assists, yellow_cards, red_cards, minutes_played")
@@ -66,9 +72,44 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
       .maybeSingle(),
   ]);
 
+  const events = eventsRes.data || [];
+  const stats = statsRes.data || [];
+
   // Composition coach-only → non exposée sur la page publique
   const formationVisibility = (formationRes.data as { visibility?: string } | null)?.visibility ?? "team";
   const lineups = formationVisibility === "coach" ? [] : (lineupsRes.data || []);
+
+  // Tous les profils à afficher : effectif joueur + tout joueur référencé par
+  // un événement, une stat ou la composition.
+  const playerIdSet = new Set<string>();
+  for (const m of membersRes.data || []) {
+    if (m.user_id) playerIdSet.add(m.user_id as string);
+  }
+  for (const ev of events) {
+    if (ev.player_id) playerIdSet.add(ev.player_id as string);
+    if (ev.related_player_id) playerIdSet.add(ev.related_player_id as string);
+  }
+  for (const s of stats) if (s.player_id) playerIdSet.add(s.player_id as string);
+  for (const l of lineups) if (l.player_id) playerIdSet.add(l.player_id as string);
+
+  let players: Array<{
+    id: string;
+    first_name: string;
+    last_name: string;
+    shirt_number: number | null;
+  }> = [];
+  if (playerIdSet.size > 0) {
+    const { data: profileRows } = await admin
+      .from("profiles")
+      .select("id, first_name, last_name, shirt_number")
+      .in("id", Array.from(playerIdSet));
+    players = (profileRows || []).map((p) => ({
+      id: p.id as string,
+      first_name: (p.first_name as string) || "",
+      last_name: (p.last_name as string) || "",
+      shirt_number: (p.shirt_number as number | null) ?? null,
+    }));
+  }
 
   return NextResponse.json({
     id: event.id,
@@ -85,9 +126,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ eventId:
     halftimeAt: event.match_halftime_at,
     resumedAt: event.match_resumed_at,
     halfDuration,
-    events: eventsRes.data || [],
-    players: playersRes.data?.map((m) => (m as { profiles: unknown }).profiles) || [],
-    stats: statsRes.data || [],
+    events,
+    players,
+    stats,
     lineups,
   });
 }

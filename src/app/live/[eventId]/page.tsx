@@ -107,42 +107,28 @@ function eventIcon(type: string): string {
 }
 
 /**
- * Construit un index prénom → suffixe de nom pour différencier les homonymes.
- * Si un prénom est unique → pas de suffixe. Sinon, ajoute la première lettre
- * du nom, puis 2 lettres si ce n'est pas suffisant, etc.
+ * Construit un index prénom → nom affiché pour différencier les homonymes.
+ * Prénom unique → « Prénom ». Plusieurs joueurs du même prénom → « Prénom Nom ».
  */
 function buildDisplayNames(players: LivePlayer[]): Map<string, string> {
   const byFirst = new Map<string, LivePlayer[]>();
   for (const p of players) {
-    const list = byFirst.get(p.first_name) || [];
+    const key = (p.first_name || "").trim().toLowerCase();
+    const list = byFirst.get(key) || [];
     list.push(p);
-    byFirst.set(p.first_name, list);
+    byFirst.set(key, list);
   }
 
   const result = new Map<string, string>();
-  for (const [firstName, group] of byFirst) {
+  for (const group of byFirst.values()) {
     if (group.length === 1) {
-      result.set(group[0].id, firstName);
+      result.set(group[0].id, group[0].first_name?.trim() || "Inconnu");
     } else {
-      // Trouver le nombre de lettres du nom nécessaires pour distinguer chacun
+      // Homonymes de prénom → afficher prénom + nom complet pour distinguer.
       for (const p of group) {
-        const lastName = p.last_name || "";
-        // Essayer 1 lettre, puis 2, puis 3... jusqu'à unicité
-        let suffix = lastName.charAt(0).toUpperCase() + ".";
-        let letters = 1;
-        while (letters < lastName.length) {
-          const candidateSuffix = lastName.slice(0, letters).charAt(0).toUpperCase() + lastName.slice(1, letters) + ".";
-          const conflicts = group.filter(
-            (other) => other.id !== p.id && (other.last_name || "").slice(0, letters).toLowerCase() === lastName.slice(0, letters).toLowerCase()
-          );
-          if (conflicts.length === 0) {
-            suffix = lastName.slice(0, letters).charAt(0).toUpperCase() + lastName.slice(1, letters) + ".";
-            break;
-          }
-          letters++;
-          suffix = lastName.slice(0, letters).charAt(0).toUpperCase() + lastName.slice(1, letters) + ".";
-        }
-        result.set(p.id, `${firstName} ${suffix}`);
+        const first = p.first_name?.trim() || "";
+        const last = p.last_name?.trim() || "";
+        result.set(p.id, [first, last].filter(Boolean).join(" ") || "Inconnu");
       }
     }
   }
