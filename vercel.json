@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/reset-players",
       "schedule": "0 0 * * 1"
+    },
+    {
+      "path": "/api/championships/cron",
+      "schedule": "0 5 * * 1"
     }
   ]
 }

@@ -97,6 +97,8 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/api/live/") ||
     pathname.startsWith("/api/calendar/ics") ||
     pathname === "/api/notifications/cron" ||
+    pathname === "/api/championships/cron" ||
+    pathname.startsWith("/api/cron/") ||
     pathname === "/api/clubs/lookup-public";
 
   // Nom du cookie de session Supabase : sb-<project_ref>-auth-token.

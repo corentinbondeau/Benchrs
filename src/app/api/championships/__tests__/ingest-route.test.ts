@@ -43,6 +43,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import fixtureRaw from "@/lib/dofa/__fixtures__/resultat-d4-pouleD.json";
 
+// `ingest-service.ts` est un module 100% serveur (`import "server-only"`).
+// Le package `server-only` lève une erreur dès qu'il est chargé hors d'un
+// contexte React Server Component : on le neutralise sous Vitest (même
+// approche que `src/lib/seasonReport.test.ts`).
+vi.mock("server-only", () => ({}));
+
 // ---------------------------------------------------------------------------
 // Mock : @/lib/api-auth
 // ---------------------------------------------------------------------------

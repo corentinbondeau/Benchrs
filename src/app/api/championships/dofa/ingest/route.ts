@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 import { getAuthUser, unauthorized, forbidden, isTeamCoach } from "@/lib/api-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateIngestPayload } from "@/lib/dofa/ingest-validation";
-import { buildMatchUpserts } from "@/lib/dofa/persist-mapping";
-import { planEventSync, type ExistingEventRecord } from "@/lib/dofa/event-sync";
-import type { DofaPouleRef, TeamIdentity } from "@/lib/dofa/types";
+import { ingestValidatedMatches } from "@/lib/dofa/ingest-service";
+import type { DofaPouleRef } from "@/lib/dofa/types";
 
 /**
- * POST /api/championships/dofa/ingest — LOT 7 (endpoint d'ingestion sécurisé)
+ * POST /api/championships/dofa/ingest — endpoint d'ingestion sécurisé
  *
  * ⚠️ Point le plus sensible du chantier : le payload reçu ici provient d'un
  * collage manuel effectué par le coach (JSON copié depuis le site DOFA),
@@ -27,6 +26,10 @@ import type { DofaPouleRef, TeamIdentity } from "@/lib/dofa/types";
  *   - ⚠️ RÈGLE D'OR : aucun `DELETE` n'est jamais émis par cette route. Un
  *     payload de matchs vide est un no-op valide (200), jamais une purge.
  *     Absence de matchs dans le lot ≠ suppression des matchs déjà connus.
+ *
+ * L'application en base (upsert + synchronisation de l'agenda) est déléguée
+ * à `ingestValidatedMatches` (`src/lib/dofa/ingest-service.ts`), partagé avec
+ * le cron hebdomadaire `/api/championships/cron`.
  */
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -158,292 +161,26 @@ export async function POST(req: Request) {
 
   const championshipId = championship.id as string;
 
-  const { data: existingRows, error: existingRowsError } = await supabase
-    .from("championship_standings")
-    .select("dofa_ma_no, event_id, last_imported_kickoff, last_imported_location")
-    .eq("championship_id", championshipId);
-
-  if (existingRowsError) {
-    return databaseErrorResponse("lecture championship_standings", existingRowsError);
+  let result;
+  try {
+    result = await ingestValidatedMatches({
+      supabase,
+      championshipId,
+      teamId: body.teamId,
+      championshipClNo: (championship.dofa_cl_no as number | null) ?? null,
+      championshipTeamNumber: (championship.dofa_team_number as number | null) ?? null,
+      selectedTeamClNo: body.selectedTeamClNo,
+      selectedTeamNumber: body.selectedTeamNumber,
+      matches: validation.matches,
+      undatedCount: validation.undatedMatches.length,
+      officialStandings: (body as Record<string, unknown>).officialStandings,
+      actorId: user.id,
+    });
+  } catch (err) {
+    return databaseErrorResponse("application de l'import", err as { code?: string; message?: string });
   }
 
-  const existingMaNos = new Set(
-    (existingRows ?? []).map((row: { dofa_ma_no: number }) => row.dofa_ma_no)
-  );
-
-  const matchUpserts = buildMatchUpserts(validation.matches, championshipId);
-
-  let imported = 0;
-  let updated = 0;
-  // Matchs présents dans la poule mais sans date publiée par la FFF : ils sont
-  // importés au classement, sans alimenter le calendrier (cf. event-sync.ts).
-  // On les remonte au coach plutôt que de les laisser disparaître en silence.
-  const skipped = validation.undatedMatches.length;
-
-  for (const match of validation.matches) {
-    if (existingMaNos.has(match.maNo)) {
-      updated += 1;
-    } else {
-      imported += 1;
-    }
-  }
-
-  // ⚠️ RÈGLE D'OR : jamais de DELETE ici. Un lot vide (matchUpserts.length
-  // === 0) produit simplement... aucun appel d'écriture : c'est un no-op
-  // strict, pas une purge des matchs déjà en base.
-  if (matchUpserts.length > 0) {
-    const { error: upsertError } = await supabase
-      .from("championship_standings")
-      .upsert(matchUpserts, { onConflict: "championship_id,dofa_ma_no" });
-
-    if (upsertError) {
-      return databaseErrorResponse("upsert matchs", upsertError);
-    }
-  }
-
-  // ─────────────────────────────────────────────────────────────────────
-  // PAS de complétion automatique de la poule
-  //
-  // Historique : l'import DOFA complétait la poule par un double round-robin
-  // sur toutes les équipes connues (`source='manual'`, scores NULL, sans date)
-  // « pour que la liste des résultats reflète la poule complète ». C'était une
-  // fausse information : ces journées n'existent pas, elles n'ont ni date ni
-  // résultat, et le coach les prenait pour un calendrier réel — d'autant plus
-  // déroutant que la FFF publie les VRAIES journées (`championships.journees`,
-  // cf. migration 088), dont les numéros ne sont pas alignés sur la méthode du
-  // cercle utilisée par le round-robin.
-  //
-  // Une génération existe toujours, mais elle est EXPLICITE : c'est le bouton
-  // « Générer la poule » de `PouleResultsCard` → POST /api/championships/generate.
-  // Importer, c'est importer ce que la FFF a réellement publié.
-
-  // ─────────────────────────────────────────────────────────────────────
-  // LOT 9 — synchronisation de l'agenda (`events`/`attendances`)
-  //
-  // `planEventSync` (fonction pure, src/lib/dofa/event-sync.ts) a déjà
-  // DÉCIDÉ des actions à appliquer. Ce bloc se contente d'EXÉCUTER un plan
-  // déjà validé, sans aucune décision métier supplémentaire.
-  //
-  // ⚠️ Chaque action est appliquée dans son propre try/catch : l'échec
-  // isolé d'une action (ex. contrainte DB inattendue) ne doit jamais faire
-  // échouer tout le lot ni les autres écritures déjà réalisées plus haut
-  // (championship_standings). L'erreur est loggée côté serveur et comptée
-  // dans `eventSync.errors`, jamais renvoyée en détail au client.
-  //
-  // 🔒 Aucun DELETE n'est jamais émis ici, sur aucune table.
-  const standingRows = (existingRows ?? []) as Array<{
-    dofa_ma_no: number;
-    event_id: string | null;
-    last_imported_kickoff: string | null;
-    last_imported_location: string | null;
-  }>;
-
-  const linkedRows = standingRows.filter((row) => row.event_id);
-  const eventIds = linkedRows.map((row) => row.event_id as string);
-
-  let eventsById = new Map<
-    string,
-    { event_date: string | null; end_date: string | null; location: string | null }
-  >();
-  let eventIdsWithAttendances = new Set<string>();
-
-  if (eventIds.length > 0) {
-    try {
-      const { data: eventRows } = await supabase
-        .from("events")
-        .select("id, event_date, end_date, location")
-        .in("id", eventIds);
-
-      eventsById = new Map(
-        (eventRows ?? []).map(
-          (e: { id: string; event_date: string | null; end_date: string | null; location: string | null }) => [
-            e.id,
-            { event_date: e.event_date, end_date: e.end_date, location: e.location },
-          ]
-        )
-      );
-
-      const { data: attendanceRows } = await supabase
-        .from("attendances")
-        .select("event_id")
-        .in("event_id", eventIds);
-
-      eventIdsWithAttendances = new Set(
-        (attendanceRows ?? []).map((a: { event_id: string }) => a.event_id)
-      );
-    } catch (err) {
-      console.error("[dofa/ingest] Erreur lecture events/attendances (event-sync):", err);
-    }
-  }
-
-  const existingEventRecords: ExistingEventRecord[] = linkedRows
-    .map((row) => {
-      const eventId = row.event_id as string;
-      const event = eventsById.get(eventId);
-      if (!event) return null;
-      return {
-        dofaMaNo: row.dofa_ma_no,
-        eventId,
-        eventDate: event.event_date,
-        endDate: event.end_date,
-        location: event.location,
-        hasAttendances: eventIdsWithAttendances.has(eventId),
-        lastImportedKickoff: row.last_imported_kickoff,
-        lastImportedLocation: row.last_imported_location,
-      };
-    })
-    .filter((r): r is ExistingEventRecord => r !== null);
-
-  // Utiliser l'équipe sélectionnée par l'utilisateur (ou fallback au championship)
-  const coachTeam: TeamIdentity = {
-    clNo: body.selectedTeamClNo ?? (championship.dofa_cl_no as number),
-    number: body.selectedTeamNumber ?? (championship.dofa_team_number as number),
-  };
-
-  const plan = planEventSync(validation.matches, existingEventRecords, Date.now(), coachTeam);
-
-  const eventSync = {
-    created: 0,
-    updated: 0,
-    noop: 0,
-    conflict: 0,
-    skippedLocked: 0,
-    postponed: 0,
-    rescheduledResetAttendances: 0,
-    errors: 0,
-  };
-
-  for (const action of plan) {
-    try {
-      switch (action.action) {
-        case "create": {
-          const { data: inserted, error: insertError } = await supabase
-            .from("events")
-            .insert({
-              team_id: body.teamId,
-              type: action.event.type,
-              title: `Match vs ${action.event.opponent}`,
-              event_date: action.event.event_date,
-              opponent: action.event.opponent,
-              location: action.event.location,
-              is_home: action.event.is_home,
-              created_by: user.id,
-            })
-            .select("id")
-            .single();
-
-          if (insertError || !inserted) {
-            throw insertError ?? new Error("Insertion d'événement sans résultat");
-          }
-
-          await supabase
-            .from("championship_standings")
-            .update({
-              event_id: (inserted as { id: string }).id,
-              last_imported_kickoff: action.event.event_date,
-              last_imported_location: action.event.location,
-            })
-            .eq("championship_id", championshipId)
-            .eq("dofa_ma_no", action.maNo);
-
-          eventSync.created += 1;
-          break;
-        }
-
-        case "update": {
-          if (Object.keys(action.changes).length > 0) {
-            await supabase.from("events").update(action.changes).eq("id", action.eventId);
-          }
-
-          const standingsPatch: Record<string, unknown> = {};
-          if (action.changes.event_date !== undefined) {
-            standingsPatch.last_imported_kickoff = action.changes.event_date;
-          }
-          if (action.changes.location !== undefined) {
-            standingsPatch.last_imported_location = action.changes.location;
-          }
-          if (Object.keys(standingsPatch).length > 0) {
-            await supabase
-              .from("championship_standings")
-              .update(standingsPatch)
-              .eq("championship_id", championshipId)
-              .eq("dofa_ma_no", action.maNo);
-          }
-
-          eventSync.updated += 1;
-          break;
-        }
-
-        case "reschedule-reset-attendances": {
-          await supabase
-            .from("events")
-            .update({ event_date: action.changes.event_date })
-            .eq("id", action.eventId);
-
-          // Invalidation des convocations existantes : on les repasse en
-          // `pending` (alignement sur l'état "en attente de réponse"
-          // manipulé par ensureAttendanceRows/convocations.ts, plutôt que
-          // d'inventer un nouveau statut). Les joueurs seront resollicités.
-          await supabase
-            .from("attendances")
-            .update({ status: "pending", absence_reason: null, responded_at: null })
-            .eq("event_id", action.eventId);
-
-          await supabase
-            .from("championship_standings")
-            .update({ last_imported_kickoff: action.changes.event_date })
-            .eq("championship_id", championshipId)
-            .eq("dofa_ma_no", action.maNo);
-
-          eventSync.rescheduledResetAttendances += 1;
-          break;
-        }
-
-        case "postpone": {
-          // Marquage du report déjà porté par `championship_standings.postponed`
-          // (cf. buildMatchUpserts, upserté plus haut) — aucune écriture
-          // supplémentaire sur `events` : jamais de suppression.
-          eventSync.postponed += 1;
-          break;
-        }
-
-        case "skip-locked": {
-          eventSync.skippedLocked += 1;
-          break;
-        }
-
-        case "conflict": {
-          eventSync.conflict += 1;
-          break;
-        }
-
-        case "noop": {
-          eventSync.noop += 1;
-          break;
-        }
-      }
-    } catch (err) {
-      console.error(
-        `[dofa/ingest] Erreur d'application du plan event-sync (action=${action.action}, maNo=${action.maNo}):`,
-        err
-      );
-      eventSync.errors += 1;
-    }
-  }
-
-  await supabase
-    .from("championships")
-    .update({ last_imported_at: new Date().toISOString() })
-    .eq("id", championshipId);
-
-  // Persister le classement officiel FFF si fourni dans le body
-  const officialStandings = (body as Record<string, unknown>).officialStandings;
-  if (officialStandings !== undefined) {
-    await supabase
-      .from("championships")
-      .update({ official_standings: officialStandings })
-      .eq("id", championshipId);
-  }
+  const { imported, updated, skipped, eventSync } = result;
 
   return NextResponse.json({
     imported,
