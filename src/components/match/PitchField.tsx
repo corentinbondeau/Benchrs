@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import type { Profile } from "@/types";
 
@@ -33,10 +33,63 @@ export function PitchField({
   animationEnabled = true,
 }: PitchFieldProps) {
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
+  const [responsiveDims, setResponsiveDims] = useState({
+    width: 300,
+    height: 450,
+    circleRadius: 36,
+    textSize: 20,
+    labelOffset: 50
+  });
+
+  useEffect(() => {
+    const updateDimensions = () => {
+      if (typeof window === "undefined") return;
+      
+      const viewport = window.innerWidth;
+      
+      if (viewport < 375) {
+        setResponsiveDims({
+          width: 280,
+          height: 420,
+          circleRadius: 28,
+          textSize: 16,
+          labelOffset: 40
+        });
+      } else if (viewport < 640) {
+        setResponsiveDims({
+          width: 320,
+          height: 480,
+          circleRadius: 32,
+          textSize: 18,
+          labelOffset: 45
+        });
+      } else if (viewport < 1024) {
+        setResponsiveDims({
+          width: 400,
+          height: 600,
+          circleRadius: 36,
+          textSize: 20,
+          labelOffset: 50
+        });
+      } else {
+        setResponsiveDims({
+          width: 450,
+          height: 675,
+          circleRadius: 40,
+          textSize: 24,
+          labelOffset: 55
+        });
+      }
+    };
+    
+    updateDimensions();
+    window.addEventListener("resize", updateDimensions);
+    return () => window.removeEventListener("resize", updateDimensions);
+  }, []);
 
   const viewBox = horizontal ? "0 0 1050 680" : "0 0 680 1050";
-  const width = horizontal ? 450 : 300;
-  const height = horizontal ? 300 : 450;
+  const width = horizontal ? (responsiveDims.width * 1.5) : responsiveDims.width;
+  const height = horizontal ? responsiveDims.height : responsiveDims.height * 1.5;
 
   // Terrain dimensions (proportions réelles football)
   const fieldWidth = 1000;
@@ -105,7 +158,7 @@ export function PitchField({
               <motion.circle
                 cx={svgX}
                 cy={svgY}
-                r={isEmpty ? 30 : 36}
+                r={isEmpty ? (responsiveDims.circleRadius - 8) : responsiveDims.circleRadius}
                 fill={isEmpty ? "rgba(255,255,255,0.1)" : captainId === playerId ? "#FFD700" : "#2563EB"}
                 stroke={isEmpty ? "rgba(255,255,255,0.3)" : "white"}
                 strokeWidth={isEmpty ? 2 : 3}
@@ -128,7 +181,7 @@ export function PitchField({
                   y={svgY + 6}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="24"
+                  fontSize={responsiveDims.textSize}
                   fontWeight="bold"
                   fill={captainId === playerId ? "#000" : "white"}
                   className="select-none pointer-events-none"
@@ -137,41 +190,41 @@ export function PitchField({
                 </text>
               )}
 
-              {/* Player name on hover / or always if showLabels */}
-              {player && (showLabels || isHovered) && (
-                <motion.g initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                  <rect
-                    x={svgX - 50}
-                    y={svgY + 50}
-                    width="100"
-                    height="24"
-                    rx="4"
-                    fill="rgba(0,0,0,0.7)"
-                    stroke="white"
-                    strokeWidth="1"
-                    className="pointer-events-none"
-                  />
-                  <text
-                    x={svgX}
-                    y={svgY + 62}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize="12"
-                    fill="white"
-                    className="select-none pointer-events-none font-medium"
-                  >
-                    {(player.first_name?.split(" ")[0] ?? "").substring(0, 10)}
-                  </text>
-                </motion.g>
-              )}
+               {/* Player name label on hover */}
+               {player && (showLabels || isHovered) && (
+                 <motion.g initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+                   <rect
+                     x={svgX - 50}
+                     y={svgY + responsiveDims.labelOffset}
+                     width="100"
+                     height="24"
+                     rx="4"
+                     fill="rgba(0,0,0,0.7)"
+                     stroke="white"
+                     strokeWidth="1"
+                     className="pointer-events-none"
+                   />
+                   <text
+                     x={svgX}
+                     y={svgY + responsiveDims.labelOffset + 12}
+                     textAnchor="middle"
+                     dominantBaseline="middle"
+                     fontSize={Math.max(10, responsiveDims.textSize - 8)}
+                     fill="white"
+                     className="select-none pointer-events-none font-medium"
+                   >
+                     {(player.first_name?.split(" ")[0] ?? "").substring(0, 10)}
+                   </text>
+                 </motion.g>
+               )}
 
               {/* Empty slot label */}
               {isEmpty && showLabels && (
                 <text
                   x={svgX}
-                  y={svgY + 50}
+                  y={svgY + responsiveDims.labelOffset}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize={Math.max(9, responsiveDims.textSize - 10)}
                   fill="rgba(255,255,255,0.4)"
                   className="select-none pointer-events-none"
                 >
