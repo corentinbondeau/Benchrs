@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Loader2, Plus, Trash2, Vote, X, Clock } from "lucide-react";
+import { Calendar, Loader2, Plus, Trash2, Vote, X, Clock, AlertCircle, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 type Availability = { id: string; team_id: string; player_id: string; start_date: string; end_date: string; reason: string | null };
@@ -118,11 +119,42 @@ export default function AttendancePage() {
       </div>
 
       <Tabs defaultValue="availability" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="availability"><Calendar className="h-4 w-4 mr-2" />Indisponibilités</TabsTrigger>
-          <TabsTrigger value="polls"><Vote className="h-4 w-4 mr-2" />Sondages</TabsTrigger>
-          <TabsTrigger value="convocations"><Clock className="h-4 w-4 mr-2" />Convocations</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 gap-1 mb-4">
+          <TabsTrigger value="availability" className="flex items-center justify-center gap-2 text-xs sm:text-sm">
+            <Clock className="h-4 w-4 shrink-0" />
+            <span className="hidden xs:inline">Indisponibilités</span>
+            <span className="xs:hidden">Absences</span>
+          </TabsTrigger>
+          <TabsTrigger value="polls" className="flex items-center justify-center gap-2 relative text-xs sm:text-sm">
+            <Vote className="h-4 w-4 shrink-0" />
+            <span className="hidden xs:inline">Sondages</span>
+            <span className="xs:hidden">Votes</span>
+            {polls.filter(p => p.is_active).length > 0 && (
+              <Badge 
+                variant="destructive" 
+                className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full"
+              >
+                {polls.filter(p => p.is_active).length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="convocations" className="flex items-center justify-center gap-2 text-xs sm:text-sm">
+            <Users className="h-4 w-4 shrink-0" />
+            <span className="hidden xs:inline">Convocations</span>
+            <span className="xs:hidden">Convoc.</span>
+          </TabsTrigger>
         </TabsList>
+
+        {/* Workflow helper */}
+        <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg flex gap-2">
+          <AlertCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-medium text-blue-900 dark:text-blue-100">Workflow</p>
+            <p className="text-xs text-blue-800 dark:text-blue-200 mt-0.5">
+              Votre coach crée un sondage → vous répondez → il génère la convocation
+            </p>
+          </div>
+        </div>
 
         <TabsContent value="availability" className="space-y-4 mt-4">
           <Card>
