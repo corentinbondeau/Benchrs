@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 
 import { AuthProvider } from "@/lib/auth";
 import { TeamProvider } from "@/lib/team";
