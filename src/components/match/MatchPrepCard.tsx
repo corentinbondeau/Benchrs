@@ -14,9 +14,11 @@ import {
   ExerciseSchematicView,
 } from "@/components/training/ExerciseSchematic";
 import { PitchField } from "@/components/match/PitchField";
+import { SetPieceTemplatePicker } from "@/components/match/SetPieceTemplatePicker";
 import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile, Formation } from "@/types";
+import { type SetPieceTemplate } from "@/lib/set-pieces/templates";
 
 interface MatchPrepCardProps {
   eventId: string;
@@ -99,6 +101,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
   const [exporting, setExporting] = useState(false);
   const [objectiveInput, setObjectiveInput] = useState("");
   const [newSetPieceType, setNewSetPieceType] = useState<MatchSetPieceType>("free_kick_left");
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [schematicEdit, setSchematicEdit] = useState<{
     target: "instructions" | string;
     schema: ExerciseSchematic;
@@ -185,6 +188,25 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         schema: null,
       },
     ]);
+    setShowTemplatePicker(false);
+  }
+
+  function applySetPieceTemplate(template: SetPieceTemplate) {
+    setField("set_pieces", [
+      ...form.set_pieces,
+      {
+        id: crypto.randomUUID(),
+        type: template.type as MatchSetPieceType,
+        taker_id: null,
+        note: template.notes.join("\n"),
+        schema: {
+          view: "third",
+          elements: template.elements,
+        },
+      },
+    ]);
+    setShowTemplatePicker(false);
+    toast.success(`Template "${template.name}" appliqué`);
   }
 
   function updateSetPiece(id: string, patch: Partial<MatchSetPiece>) {
@@ -567,10 +589,30 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                   ))}
                 </select>
               </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowTemplatePicker(!showTemplatePicker)}
+              >
+                <Shapes className="h-3.5 w-3.5 mr-1" />
+                Template
+              </Button>
               <Button type="button" size="sm" variant="outline" onClick={addSetPiece}>
                 <Plus className="h-3.5 w-3.5 mr-1" />
                 Ajouter
               </Button>
+            </div>
+          )}
+
+          {/* Template picker dialog */}
+          {!readOnly && showTemplatePicker && (
+            <div className="mt-3 rounded-lg border bg-muted/50 p-3">
+              <SetPieceTemplatePicker
+                type={newSetPieceType}
+                onSelect={applySetPieceTemplate}
+                disabled={false}
+              />
             </div>
           )}
         </div>
