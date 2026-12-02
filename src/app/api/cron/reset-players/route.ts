@@ -27,15 +27,16 @@ export async function GET(req: NextRequest) {
     console.log(`Deleting temporary players created after: ${lastMonday.toISOString()}`);
 
     // Delete all profiles created after last Monday that are marked as temporary
-    // For now, we delete profiles that:
-    // 1. Have no email (not real users)
+    // Temporary players have email pattern: temp-*@benchrs.app
+    // We delete profiles that:
+    // 1. Have temp email (not real users, created via temporary player flow)
     // 2. Were created after last Monday
     // 3. Have role = 'player'
     const { data: deletedPlayers, error: deleteError } = await supabase
       .from("profiles")
       .delete()
       .eq("role", "player")
-      .eq("email", null)
+      .like("email", "temp-%@benchrs.app")
       .gte("created_at", lastMonday.toISOString());
 
     if (deleteError) {
