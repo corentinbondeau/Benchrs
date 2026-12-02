@@ -302,3 +302,38 @@ main::-webkit-scrollbar {
     transform: translateY(0);
   }
 }
+
+/* ============================================================
+   MICRO-INTERACTIONS
+   ============================================================ */
+@layer components {
+  /* Card hover effect - subtle lift + shadow */
+  .card-hover {
+    @apply transition-all duration-200 hover:shadow-lg hover:-translate-y-1 cursor-pointer;
+  }
+
+  /* Button active state - scale down */
+  .btn-active {
+    @apply active:scale-95 transition-transform;
+  }
+
+  /* Skeleton loading animation */
+  .skeleton {
+    @apply bg-muted animate-pulse rounded-lg;
+  }
+
+  /* Link underline on hover */
+  .link-hover {
+    @apply relative underline-offset-2 hover:underline;
+  }
+
+  /* Fade in animation */
+  .fade-in {
+    @apply animate-in fade-in-0 slide-in-from-top-1 duration-200;
+  }
+
+  /* Accessibility helpers */
+  .sr-only-on-focus {
+    @apply sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-2 focus:m-2 focus:bg-background focus:border focus:border-border focus:rounded;
+  }
+}

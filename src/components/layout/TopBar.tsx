@@ -41,6 +41,7 @@ function TopBar() {
                 variant="ghost"
                 size="sm"
                 className="lg:hidden gap-2 h-7 px-2 text-white hover:bg-white/[0.1]"
+                aria-label="Changer d'équipe"
               >
                 {currentTeam?.logo_url ? (
                   <Image
@@ -123,8 +124,9 @@ function TopBar() {
         <Link
           href="/notifications"
           className="relative flex items-center justify-center h-9 w-9 rounded-lg text-white/50 lg:text-muted-foreground hover:bg-white/[0.06] lg:hover:bg-muted transition-colors"
+          aria-label="Notifications"
         >
-          <Bell className="h-[18px] w-[18px]" />
+          <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
         </Link>
 
         {/* User menu */}
