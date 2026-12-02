@@ -99,7 +99,9 @@ export default function AttendancePage() {
   }
 
   async function createPoll() {
-    if (!currentTeam || !user?.id || !pollTitle || pollOptions.some((o) => !o.trim())) { toast.error("Remplissez le titre et au moins 2 options"); return; }
+    if (!isTitleValid) { toast.error("Le titre doit avoir entre 5 et 100 caractères"); return; }
+    if (!validateOptions()) { toast.error("Remplissez toutes les options (minimum 2)"); return; }
+    if (!currentTeam || !user?.id) return;
     setCreating(true);
     const { error } = await supabase.from("polls").insert({ team_id: currentTeam.id, title: pollTitle, options: pollOptions, is_active: true, created_by: user.id });
     setCreating(false);
@@ -216,13 +218,54 @@ export default function AttendancePage() {
           <Dialog open={createPollOpen} onOpenChange={setCreatePollOpen}>
             <DialogContent>
               <DialogHeader><DialogTitle>Créer un sondage</DialogTitle></DialogHeader>
-              <div className="space-y-3">
-                <div><Label htmlFor="poll-title">Question</Label><Input id="poll-title" value={pollTitle} onChange={(e) => setPollTitle(e.target.value)} placeholder="Ex: Présent dimanche?" /></div>
-                <div><Label>Options</Label>{pollOptions.map((option, idx) => <Input key={idx} value={option} onChange={(e) => { const newOptions = [...pollOptions]; newOptions[idx] = e.target.value; setPollOptions(newOptions); }} placeholder={`Option ${idx + 1}`} className="mb-1.5" />)}<Button size="sm" variant="outline" onClick={() => setPollOptions([...pollOptions, ""])} className="w-full mt-1"><Plus className="h-3.5 w-3.5 mr-1" />Ajouter option</Button></div>
+              <div className="space-y-4">
+                {/* Title */}
+                <div className="space-y-2">
+                  <Label htmlFor="poll-title" className="flex items-center gap-2">
+                    Question
+                    {isTitleValid && <Check className="h-4 w-4 text-green-600" />}
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="poll-title"
+                      value={pollTitle}
+                      onChange={(e) => handleTitleChange(e.target.value)}
+                      maxLength={100}
+                      placeholder="Ex: Présent dimanche ?"
+                      className={isTitleValid ? "border-green-200" : pollTitleError ? "border-red-200" : ""}
+                    />
+                    <span className="absolute right-3 top-2 text-xs text-muted-foreground">{pollTitle.length}/100</span>
+                  </div>
+                  {pollTitleError && <p className="text-sm text-red-600 flex items-center gap-1"><AlertCircle className="h-3 w-3" /> {pollTitleError}</p>}
+                </div>
+                
+                {/* Options */}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    Options
+                    {validateOptions() && <Check className="h-4 w-4 text-green-600" />}
+                  </Label>
+                  <div className="space-y-1.5">
+                    {pollOptions.map((option, idx) => (
+                      <div key={idx} className="flex gap-2">
+                        <Input
+                          value={option}
+                          onChange={(e) => { const newOptions = [...pollOptions]; newOptions[idx] = e.target.value; setPollOptions(newOptions); }}
+                          placeholder={`Option ${idx + 1}`}
+                          maxLength={50}
+                        />
+                        {pollOptions.length > 2 && <Button size="sm" variant="ghost" onClick={() => { setPollOptions(pollOptions.filter((_, i) => i !== idx)); }}><Trash2 className="h-4 w-4" /></Button>}
+                      </div>
+                    ))}
+                  </div>
+                  {pollOptions.length < 5 && (
+                    <Button size="sm" variant="outline" onClick={() => setPollOptions([...pollOptions, ""])} className="w-full mt-1"><Plus className="h-3.5 w-3.5 mr-1" />Ajouter option</Button>
+                  )}
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setCreatePollOpen(false)}>Annuler</Button>
-                <Button onClick={createPoll} disabled={creating}>{creating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}Créer</Button>
+                <Button onClick={createPoll} disabled={creating || !isTitleValid || !validateOptions()}>{creating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}Créer</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>

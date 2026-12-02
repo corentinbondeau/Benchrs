@@ -1,13 +1,12 @@
-import { ReactNode } from "react";
-import { Input, InputProps } from "@/components/ui/input";
+import { ReactNode, InputHTMLAttributes } from "react";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Check, AlertCircle } from "lucide-react";
 
-interface ValidatedInputProps extends InputProps {
+interface ValidatedInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   error?: string;
   isValid?: boolean;
-  maxLength?: number;
   helperText?: string;
 }
 
@@ -15,10 +14,10 @@ export function ValidatedInput({
   label,
   error,
   isValid,
-  maxLength,
   helperText,
   value,
   onChange,
+  maxLength,
   ...props
 }: ValidatedInputProps) {
   const charCount = value ? value.toString().length : 0;
