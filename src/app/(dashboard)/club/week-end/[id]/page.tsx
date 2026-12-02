@@ -8,15 +8,40 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Calendar, Clock, MapPin, Trophy, Users } from "lucide-react";
 
+type ClubMatch = {
+  id: string;
+  team_id: string;
+  title: string | null;
+  opponent: string | null;
+  location: string | null;
+  event_date: string;
+  score_us: number | null;
+  score_them: number | null;
+};
+
+type ClubMatchEvent = {
+  id: string;
+  player_id: string | null;
+  event_type: string;
+  minute: number | null;
+};
+
+type ClubPlayer = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  shirt_number: number | null;
+};
+
 export default function ClubMatchDetailPage() {
   const params = useParams();
   const router = useRouter();
   const matchId = params.id as string;
   const [loading, setLoading] = useState(true);
-  const [match, setMatch] = useState<any>(null);
+  const [match, setMatch] = useState<ClubMatch | null>(null);
   const [teamName, setTeamName] = useState<string>("");
-  const [events, setEvents] = useState<any[]>([]);
-  const [players, setPlayers] = useState<Record<string, any>>({});
+  const [events, setEvents] = useState<ClubMatchEvent[]>([]);
+  const [players, setPlayers] = useState<Record<string, ClubPlayer>>({});
 
   useEffect(() => {
     async function load() {
@@ -26,7 +51,7 @@ export default function ClubMatchDetailPage() {
         setLoading(false);
         return;
       }
-      setMatch(matchData);
+      setMatch(matchData as ClubMatch);
 
       const { data: team } = await supabase.from("teams").select("name").eq("id", matchData.team_id).maybeSingle();
       setTeamName(team?.name || "");
@@ -38,13 +63,17 @@ export default function ClubMatchDetailPage() {
         .neq("event_type", "substitution")
         .neq("event_type", "opponent_goal")
         .order("minute", { ascending: true });
-      setEvents(evs || []);
+      setEvents((evs || []) as ClubMatchEvent[]);
 
-      const playerIds = Array.from(new Set((evs || []).map((e) => e.player_id).filter(Boolean)));
+      const playerIds = Array.from(
+        new Set(((evs || []) as ClubMatchEvent[]).map((e) => e.player_id).filter((id): id is string => Boolean(id)))
+      );
       if (playerIds.length > 0) {
         const { data: profs } = await supabase.from("profiles").select("id, first_name, last_name, shirt_number").in("id", playerIds);
-        const map: Record<string, any> = {};
-        (profs || []).forEach((p) => (map[p.id] = p));
+        const map: Record<string, ClubPlayer> = {};
+        ((profs || []) as ClubPlayer[]).forEach((p) => {
+          map[p.id] = p;
+        });
         setPlayers(map);
       }
 
@@ -63,8 +92,8 @@ export default function ClubMatchDetailPage() {
     return new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   }
 
-  function eventLabel(ev: any) {
-    const p = players[ev.player_id];
+  function eventLabel(ev: ClubMatchEvent) {
+    const p = ev.player_id ? players[ev.player_id] : undefined;
     const name = p ? `${p.first_name} ${p.last_name}` : "";
     if (ev.event_type === "goal") return `⚽ But - ${name}`;
     if (ev.event_type === "own_goal") return `⚽ CSC - ${name}`;

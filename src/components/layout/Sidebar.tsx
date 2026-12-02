@@ -149,7 +149,7 @@ function Sidebar() {
   const handleTeamChange = (teamId: string) => {
     switchTeam(teamId);
     toast.success("Équipe changée");
-    router.push("/");
+    router.replace("/");
   };
 
   const initials = user?.profile

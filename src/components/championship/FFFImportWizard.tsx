@@ -238,10 +238,10 @@ function StepClub({
       <div className="space-y-2">
         {/* Mode de recherche: par numéro uniquement */}
         <Label htmlFor="fff-club-search">
-          Numéro de club ou d'affiliation FFF
+          Numéro de club ou d&apos;affiliation FFF
         </Label>
         <p className="text-xs text-muted-foreground">
-          Accepte le numéro d'affiliation (ex: <code className="bg-muted px-1 rounded">525816</code>)
+          Accepte le numéro d&apos;affiliation (ex: <code className="bg-muted px-1 rounded">525816</code>)
           ou le numéro interne FFF (ex: <code className="bg-muted px-1 rounded">10428</code>)
         </p>
         <p className="text-xs text-amber-600 dark:text-amber-400">
@@ -304,7 +304,7 @@ function StepClub({
       <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground space-y-1">
         <p className="font-medium text-foreground">Comment trouver mon numéro de club ?</p>
         <p>
-          Votre numéro d'affiliation FFF (6 chiffres, ex: 525816) se trouve sur votre licence
+          Votre numéro d&apos;affiliation FFF (6 chiffres, ex: 525816) se trouve sur votre licence
           ou sur le site de votre district. Vous pouvez aussi chercher par nom ci-dessus.
         </p>
       </div>
@@ -340,7 +340,7 @@ function StepCompetition({
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <p>
             Aucun engagement trouvé pour le club <strong>{clubName || clNo}</strong>. Il se peut que
-            la saison n'ait pas encore démarré ou que le numéro soit incorrect.
+            la saison n&apos;ait pas encore démarré ou que le numéro soit incorrect.
           </p>
         </div>
         <Button variant="outline" onClick={onBack} className="w-full">
@@ -628,7 +628,7 @@ function StepImport({
         </Card>
 
         <p className="text-sm text-muted-foreground">
-          Benchrs va charger tous les matchs de cette poule automatiquement depuis l'API FFF
+          Benchrs va charger tous les matchs de cette poule automatiquement depuis l&apos;API FFF
           (plusieurs pages si nécessaire).
         </p>
 
@@ -652,7 +652,7 @@ function StepImport({
         <p className="text-sm font-medium">Récupération des matchs depuis la FFF…</p>
         <ProgressBar value={progress} label={progressLabel} />
         <p className="text-xs text-muted-foreground">
-          L'API FFF peut prendre quelques secondes. Ne fermez pas cette fenêtre.
+          L&apos;API FFF peut prendre quelques secondes. Ne fermez pas cette fenêtre.
         </p>
       </div>
     );
@@ -694,7 +694,7 @@ function StepImport({
           {summary.undated > 0 && (
             <p className="text-xs text-amber-700 dark:text-amber-300">
               ⚠️ Les {summary.undated} match{summary.undated > 1 ? "s" : ""} sans date seront importés
-              au classement mais n'apparaîtront pas dans l'agenda (date non publiée par la FFF).
+              au classement mais n&apos;apparaîtront pas dans l&apos;agenda (date non publiée par la FFF).
             </p>
           )}
         </div>

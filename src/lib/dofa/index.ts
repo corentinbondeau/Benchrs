@@ -1,15 +1,3 @@
-export {
-  fetchPouleResultats,
-  fetchPouleCalendrier,
-  fetchPouleClassement,
-  fetchPouleMatchs,
-  fetchPouleJournees,
-  fetchPoule,
-  DofaUnavailableError,
-} from "./client";
-
-export type { DofaPouleRef as DofaPouleRefClient } from "./client";
-
 export { parsePouleUrl } from "./poule-url";
 
 export { normalizeDofaCollection } from "./normalize";

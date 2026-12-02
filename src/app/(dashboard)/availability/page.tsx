@@ -34,26 +34,31 @@ export default function AvailabilityPage() {
   const isCoach = userRole === "coach" || userRole === "owner";
   const myPlayerId = user?.id;
 
-  async function load() {
-    if (!currentTeam) return;
-    setLoading(true);
+  async function fetchAvailability() {
+    if (!currentTeam) return [];
     let query = supabase
       .from("player_availability")
       .select("id, team_id, player_id, start_date, end_date, reason")
       .eq("team_id", currentTeam.id)
       .order("start_date", { ascending: true });
-    
+
     if (!isCoach && myPlayerId) {
       query = query.eq("player_id", myPlayerId);
     }
-    
+
     const { data } = await query;
-    setItems((data as Availability[]) || []);
-    setLoading(false);
+    return (data as Availability[]) || [];
+  }
+
+  function refresh() {
+    fetchAvailability().then((data) => {
+      setItems(data);
+      setLoading(false);
+    });
   }
 
   useEffect(() => {
-    load();
+    refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTeam?.id, userRole]);
 
@@ -81,7 +86,7 @@ export default function AvailabilityPage() {
     setStartDate("");
     setEndDate("");
     setReason("");
-    load();
+    refresh();
   }
 
   async function remove(id: string) {
@@ -91,7 +96,7 @@ export default function AvailabilityPage() {
       return;
     }
     toast.success("Supprimé");
-    load();
+    refresh();
   }
 
   return (
@@ -99,7 +104,7 @@ export default function AvailabilityPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Indisponibilités</h1>
-          <p className="text-sm text-muted-foreground">Gérez vos périodes d'indisponibilité</p>
+          <p className="text-sm text-muted-foreground">Gérez vos périodes d&apos;indisponibilité</p>
         </div>
         {!isCoach && (
           <Button onClick={() => setShowForm(!showForm)} size="sm">

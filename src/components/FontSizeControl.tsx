@@ -17,7 +17,7 @@ export function FontSizeControl() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Taille d'écriture</CardTitle>
+        <CardTitle>Taille d&apos;écriture</CardTitle>
         <CardDescription>
           Ajuste la taille du texte pour une meilleure lisibilité
         </CardDescription>

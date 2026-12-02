@@ -10,7 +10,7 @@ export function usePullToRefresh(onRefresh: () => Promise<void> | void) {
   const isPulling = useRef(false);
 
   useEffect(() => {
-    let container: HTMLElement | null = document.getElementById("main-content");
+    const container: HTMLElement | null = document.getElementById("main-content");
     if (!container) return;
 
     const onTouchStart = (e: TouchEvent) => {
@@ -52,7 +52,6 @@ export function usePullToRefresh(onRefresh: () => Promise<void> | void) {
       container?.removeEventListener("touchmove", onTouchMove);
       container?.removeEventListener("touchend", onTouchEnd);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onRefresh, refreshing]);
 
   return { pulling, refreshing };

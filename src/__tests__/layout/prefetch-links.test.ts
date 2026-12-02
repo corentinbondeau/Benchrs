@@ -37,6 +37,7 @@ import * as path from "path";
 const LAYOUT_DIR = path.resolve(__dirname, "../../components/layout");
 const SIDEBAR_FILE = path.join(LAYOUT_DIR, "Sidebar.tsx");
 const BOTTOM_NAV_FILE = path.join(LAYOUT_DIR, "BottomNav.tsx");
+const NAV_FILE = path.resolve(__dirname, "../../lib/nav.ts");
 
 // ─── Routes principales attendues dans la navigation ─────────────────────────
 
@@ -164,6 +165,12 @@ function findRoutesPresent(content: string, routes: readonly string[]): string[]
   });
 }
 
+function referencesChatHref(content: string): boolean {
+  if (findRoutesPresent(content, ["/chat"]).length > 0) return true;
+  if (!/CHAT_HREF/.test(content)) return false;
+  return /CHAT_HREF\s*=\s*["']\/chat["']/.test(readSource(NAV_FILE));
+}
+
 // ─── Suite 1 : Import de `Link` depuis `next/link` ───────────────────────────
 
 describe("Layout — import de Link depuis next/link", () => {
@@ -281,7 +288,9 @@ describe("BottomNav — aucun router.push() pour les routes principales", () => 
 describe("Sidebar — présence des routes principales via <Link>", () => {
   it("Sidebar.tsx doit référencer les 5 routes principales via href", () => {
     const content = readSource(SIDEBAR_FILE);
-    const routesPresent = findRoutesPresent(content, PRIMARY_ROUTES);
+    const routesPresent = PRIMARY_ROUTES.filter((route) =>
+      route === "/chat" ? referencesChatHref(content) : findRoutesPresent(content, [route]).length > 0
+    );
 
     expect(
       routesPresent,
@@ -330,7 +339,7 @@ describe("BottomNav — présence des routes principales via <Link>", () => {
   it("BottomNav.tsx doit référencer /chat (messages) via href en mode normal", () => {
     const content = readSource(BOTTOM_NAV_FILE);
 
-    const hasChatRoute = findRoutesPresent(content, ["/chat"]).length > 0;
+    const hasChatRoute = referencesChatHref(content);
 
     expect(
       hasChatRoute,

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function GlobalError({
   error,
   reset,
@@ -96,7 +98,7 @@ export default function GlobalError({
               Réessayer
             </button>
 
-            <a
+            <Link
               href="/"
               style={{
                 padding: "0.6rem 1.25rem",
@@ -111,7 +113,7 @@ export default function GlobalError({
               }}
             >
               Retour à l&apos;accueil
-            </a>
+            </Link>
           </div>
         </div>
       </body>

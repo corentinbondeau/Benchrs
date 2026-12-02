@@ -201,7 +201,7 @@ export function EventCoachActions({
       .eq("team_id", event.team_id)
       .eq("role", "player");
     
-    const playerIds = (teamMembers || []).map((m: any) => m.user_id);
+    const playerIds = (teamMembers || []).map((m: { user_id: string }) => m.user_id);
     
     if (playerIds.length > 0) {
       const { data: players } = await supabase
@@ -211,7 +211,7 @@ export function EventCoachActions({
       
       if (players) {
         setAvailablePlayers(
-          players.map((p: any) => ({
+          players.map((p: { id: string; first_name: string | null; last_name: string | null }) => ({
             id: p.id,
             name: `${p.first_name || ""} ${p.last_name || ""}`.trim(),
           }))
@@ -828,7 +828,7 @@ export function EventCoachActions({
                   <h3 className="text-sm font-semibold mb-3">Convocations automatiques</h3>
                   
                   <div className="space-y-2">
-                    <Label>Délai avant l'événement (jours)</Label>
+                    <Label>Délai avant l&apos;événement (jours)</Label>
                     <Input
                       type="number"
                       min="0"
@@ -838,7 +838,7 @@ export function EventCoachActions({
                       placeholder="Ex: 3 (envoyer 3 jours avant)"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Si 0, pas de convocation automatique. Sinon, envoie {editAutoConvocationDelayDays || "N"} jour(s) avant l'événement.
+                      Si 0, pas de convocation automatique. Sinon, envoie {editAutoConvocationDelayDays || "N"} jour(s) avant l&apos;événement.
                     </p>
                   </div>
 

@@ -145,14 +145,14 @@ export async function searchClubByName(query: string, liqueId?: number): Promise
     // Les résultats incluent clubs de toute la France
     const params = new URLSearchParams();
     params.append("name", query);
-    
+
     const path = `/api/clubs?${params.toString()}`;
     console.log("[searchClubByName] Calling API with path:", path, "liqueId:", liqueId);
     const data = await dofaFetch(path);
-    console.log("[searchClubByName] API response count:", Array.isArray(data) ? data.length : (data && typeof data === "object" && "hydra:member" in data) ? (data as any)["hydra:member"]?.length : 0);
-    
+    console.log("[searchClubByName] API response count:", Array.isArray(data) ? data.length : (data && typeof data === "object" && "hydra:member" in data) ? (data as Record<string, unknown[]>)["hydra:member"]?.length : 0);
+
     const items = normalize(data);
-    
+
     // Si l'utilisateur a sélectionné une région, essayer de filtrer côté client
     // (mais c'est une recherche approximative car on n'a pas le champ ligue dans tous les cas)
     const results = items
@@ -161,14 +161,14 @@ export async function searchClubByName(query: string, liqueId?: number): Promise
         clNo: typeof club.cl_no === "number" ? club.cl_no : 0,
         name: typeof club.name === "string" ? club.name : "Club",
         shortName: typeof club.short_name === "string" ? club.short_name : "Club",
-        liqueId: typeof club.ligue_id === "number" ? club.ligue_id : 
-                 typeof club.ligue === "number" ? club.ligue : undefined,
+        liqueId: typeof club.ligue_id === "number" ? club.ligue_id
+                 : typeof club.ligue === "number" ? club.ligue : undefined,
       }))
       .filter((c) => c.clNo > 0)
       // Filtrer par région côté client si on a l'info
       .filter((c) => !liqueId || c.liqueId === liqueId || !c.liqueId)
       .slice(0, 20);
-    
+
     if (results.length === 0) {
       throw new Error("Aucun résultat");
     }

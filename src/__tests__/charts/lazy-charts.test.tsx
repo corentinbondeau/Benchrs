@@ -30,7 +30,7 @@ const MIGRATED_FILES = [
   "components/stats/PlayerProfile.tsx",
   "components/stats/CoachStats.tsx",
   "components/training/SessionRpe.tsx",
-  "app/(dashboard)/stats/compare/page.tsx",
+  "app/(dashboard)/roster/CompareDialog.tsx",
 ] as const;
 
 /** Wrappers attendus dans src/components/charts/ */

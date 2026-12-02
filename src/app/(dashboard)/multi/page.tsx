@@ -11,10 +11,26 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { toast } from "sonner";
 
+type WeekEvent = {
+  id: string;
+  title: string;
+  type: string;
+  event_date: string;
+  opponent: string | null;
+  location: string | null;
+  status: string;
+};
+
+type AttendanceRow = {
+  event_id: string;
+  status: string;
+  user_id: string;
+};
+
 type TeamSummary = {
   team_id: string;
   team_name: string;
-  events: any[];
+  events: WeekEvent[];
   matchCount: number;
   trainingCount: number;
   attendances: Record<string, { present: number; late: number; absent: number; excused: number; total: number; noResponse: number }>;
@@ -108,7 +124,7 @@ export default function MultiTeamHomePage() {
           return;
         }
 
-        const userIds = attendances.map((a: any) => a.user_id);
+        const userIds = attendances.map((a: { user_id: string }) => a.user_id);
 
         const { authFetch } = await import("@/lib/api-client");
         const res = await authFetch("/api/notifications/send", {
@@ -164,10 +180,10 @@ export default function MultiTeamHomePage() {
           .lte("event_date", endOfWeek.toISOString())
           .order("event_date", { ascending: true });
         
-        const events = (evs || []) as any[];
-        const eventIds = events.map((e: any) => e.id);
+        const events = (evs || []) as WeekEvent[];
+        const eventIds = events.map((e) => e.id);
         
-        let attendances: Record<string, { present: number; late: number; absent: number; excused: number; total: number; noResponse: number }> = {};
+        const attendances: Record<string, { present: number; late: number; absent: number; excused: number; total: number; noResponse: number }> = {};
         let convocationsNoResponse = 0;
         
         if (eventIds.length > 0) {
@@ -188,16 +204,21 @@ export default function MultiTeamHomePage() {
             .eq("team_id", team.id)
             .eq("is_active", true);
           
-          const activePlayerIds = new Set((profiles || []).map((p: any) => p.id));
-          const playerUserIds = new Set((players || []).filter((p: any) => activePlayerIds.has(p.user_id)).map((p: any) => p.user_id));
+          const activePlayerIds = new Set((profiles || []).map((p: { id: string }) => p.id));
+          const playerUserIds = new Set(
+            (players || [])
+              .filter((p: { user_id: string }) => activePlayerIds.has(p.user_id))
+              .map((p: { user_id: string }) => p.user_id)
+          );
           const totalPlayers = playerUserIds.size;
-          
+          const attendanceRows = (att || []) as AttendanceRow[];
+
           for (const ev of events) {
-            const evAtt = (att || []).filter((a: any) => a.event_id === ev.id && playerUserIds.has(a.user_id));
-            const present = evAtt.filter((a: any) => a.status === "present").length;
-            const late = evAtt.filter((a: any) => a.status === "late").length;
-            const absent = evAtt.filter((a: any) => a.status === "absent").length;
-            const excused = evAtt.filter((a: any) => a.status === "excused").length;
+            const evAtt = attendanceRows.filter((a) => a.event_id === ev.id && playerUserIds.has(a.user_id));
+            const present = evAtt.filter((a) => a.status === "present").length;
+            const late = evAtt.filter((a) => a.status === "late").length;
+            const absent = evAtt.filter((a) => a.status === "absent").length;
+            const excused = evAtt.filter((a) => a.status === "excused").length;
             const responded = present + late + absent + excused;
             const noResponse = Math.max(0, totalPlayers - responded);
             attendances[ev.id] = { present, late, absent, excused, total: totalPlayers, noResponse };
@@ -252,7 +273,7 @@ export default function MultiTeamHomePage() {
                   window.location.href = "/";
                 }}
               >
-                Aller à l'accueil équipe
+                Aller à l&apos;accueil équipe
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </div>

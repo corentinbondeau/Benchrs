@@ -15,6 +15,57 @@ import "@testing-library/jest-dom/vitest";
 import { beforeEach as _beforeEach } from "vitest";
 import { clearQueryCache } from "@/lib/queryCache";
 
+class MemoryStorage {
+  private readonly store = new Map<string, string>();
+
+  get length() {
+    return this.store.size;
+  }
+
+  clear() {
+    this.store.clear();
+  }
+
+  getItem(key: string) {
+    return this.store.get(key) ?? null;
+  }
+
+  key(index: number) {
+    return Array.from(this.store.keys())[index] ?? null;
+  }
+
+  removeItem(key: string) {
+    this.store.delete(key);
+  }
+
+  setItem(key: string, value: string) {
+    this.store.set(key, String(value));
+  }
+}
+
+function ensureStorage(name: "localStorage" | "sessionStorage"): Storage {
+  const existing = (typeof window !== "undefined" ? window[name] : undefined) ?? globalThis[name];
+  if (existing) {
+    if (typeof window !== "undefined" && !window[name]) {
+      Object.defineProperty(window, name, { value: existing, configurable: true, writable: true });
+    }
+    if (globalThis[name] !== existing) {
+      Object.defineProperty(globalThis, name, { value: existing, configurable: true, writable: true });
+    }
+    return existing;
+  }
+
+  const storage = new MemoryStorage() as unknown as Storage;
+  Object.defineProperty(globalThis, name, { value: storage, configurable: true, writable: true });
+  if (typeof window !== "undefined") {
+    Object.defineProperty(window, name, { value: storage, configurable: true, writable: true });
+  }
+  return storage;
+}
+
+ensureStorage("localStorage");
+ensureStorage("sessionStorage");
+
 _beforeEach(() => {
   clearQueryCache();
 });
@@ -25,7 +76,6 @@ import React from "react";
 
 vi.mock("next/image", () => ({
   default: (props: React.ImgHTMLAttributes<HTMLImageElement> & { fill?: boolean; priority?: boolean }) => {
-    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
     const { fill: _fill, priority: _priority, ...rest } = props;
     return React.createElement("img", rest);
   },

@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     // (Next 16 / ESLint 9) n'a pas à l'analyser — cohérent avec l'exclusion
     // déjà présente dans tsconfig.json.
     "legacy-app/**",
+    // Service Python (worker de vision) : pas du code Next, contient un venv.
+    "ai-service/**",
+    "dofa-worker/**",
   ]),
 ]);
 

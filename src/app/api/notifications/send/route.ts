@@ -39,6 +39,17 @@ function isInternalUrl(url: string): boolean {
   return url.startsWith("/") && !url.startsWith("//") && !url.includes("://") && !url.includes(":\\\\");
 }
 
+type SendNotificationBody = {
+  user_ids?: unknown;
+  title?: unknown;
+  body?: unknown;
+  type?: unknown;
+  reference_id?: string | null;
+  team_id?: string;
+  scheduled_for?: string | null;
+  url?: string | null;
+};
+
 export async function POST(req: Request) {
   try {
     if (!rateLimit(`notify:${clientKey(req)}`, NOTIFY_LIMIT)) {
@@ -51,11 +62,12 @@ export async function POST(req: Request) {
     if (!user) return unauthorized(reason);
 
     const body = await req.json();
-    let { user_ids, title, body: notifBody, type, reference_id, team_id, scheduled_for, url } = body as any;
+    const { user_ids, title, body: notifBody, type, reference_id, team_id, scheduled_for, url } = body as SendNotificationBody;
 
     if (!Array.isArray(user_ids) || user_ids.length === 0 || !title || !notifBody) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
+    const requestedUserIds = user_ids as string[];
 
     if (user_ids.length > 500) {
       return NextResponse.json({ error: "Trop de destinataires" }, { status: 400 });
@@ -157,22 +169,22 @@ export async function POST(req: Request) {
       ...((members || []) as { user_id: string }[]).map((m) => m.user_id),
       ...((parentLinks || []) as { parent_id: string }[]).map((p) => p.parent_id),
     ]);
-    const invalid = (user_ids as string[]).filter((uid) => !allowedIds.has(uid));
+    const invalid = requestedUserIds.filter((uid) => !allowedIds.has(uid));
     if (invalid.length > 0) {
       return NextResponse.json({ error: "Destinataires hors équipe" }, { status: 403 });
     }
 
     // Les convocations sont aussi envoyées aux parents liés aux joueurs convoqués.
-    let recipientIds = user_ids as string[];
-    if (notifType === "convocation" && user_ids.length > 0) {
+    let recipientIds = requestedUserIds;
+    if (notifType === "convocation" && requestedUserIds.length > 0) {
       const { data: parentLinks } = await supabase
         .from("parent_student")
         .select("parent_id")
         .eq("team_id", team_id)
-        .in("student_id", user_ids);
+        .in("student_id", requestedUserIds);
       recipientIds = [
         ...new Set<string>([
-          ...(user_ids as string[]),
+          ...requestedUserIds,
           ...((parentLinks || []) as { parent_id: string }[]).map((l) => l.parent_id),
         ]),
       ];
@@ -206,7 +218,7 @@ export async function POST(req: Request) {
         .update({ convocations_sent_at: now })
         .eq("id", reference_id)
         .eq("team_id", team_id);
-      await ensureAttendanceRows(reference_id, team_id, user_ids);
+      await ensureAttendanceRows(reference_id, team_id, requestedUserIds);
     }
 
     if (isScheduled) {

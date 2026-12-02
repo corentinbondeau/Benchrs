@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api-client";
 import { useTeam } from "@/lib/team";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -108,32 +110,35 @@ export function LineupEditor({
   const [saving, setSaving] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [loadedFormationId, setLoadedFormationId] = useState<string | null>(null);
-  const [pickingSlot, setPickingSlot] = useState<string | null>(null);
-  const [captainId, setCaptainId] = useState<string | null>(null);
-  const [muteStatusMap, setMuteStatusMap] = useState<Record<string, string | null>>({});
-  const [visibility, setVisibility] = useState<FicheVisibility>("team");
+   const [pickingSlot, setPickingSlot] = useState<string | null>(null);
+   const [captainId, setCaptainId] = useState<string | null>(null);
+   const [muteStatusMap, setMuteStatusMap] = useState<Record<string, string | null>>({});
+   const [visibility, setVisibility] = useState<FicheVisibility>("team");
+   const [showCreatePlayer, setShowCreatePlayer] = useState(false);
+   const [newPlayerForm, setNewPlayerForm] = useState({ first_name: "", last_name: "", shirt_number: "" });
+   const [creatingPlayer, setCreatingPlayer] = useState(false);
 
   // Formations disponibles pour le format courant
   const availableFormationNames = FORMATIONS_BY_FORMAT[matchFormat] ?? FORMATIONS_BY_FORMAT[11];
   const currentPositions = ALL_FORMATIONS[formationName] || ALL_FORMATIONS[availableFormationNames[0]] || ALL_FORMATIONS["4-3-3"];
   const showFormation = showFormationPicker ?? showEventPicker;
 
-  const assignedPlayerIds = new Set([
-    ...Object.values(assignments),
-    ...Object.values(benchAssignments),
-  ]);
+   const assignedPlayerIds = new Set([
+     ...Object.values(assignments),
+     ...Object.values(benchAssignments),
+   ]);
 
-  const availablePlayers = presentPlayers.filter((p) => !assignedPlayerIds.has(p.id));
-  const benchSize = Math.max(0, presentPlayers.length - matchFormat);
+   const availablePlayers = presentPlayers.filter((p) => !assignedPlayerIds.has(p.id));
+   const benchSize = Math.max(0, presentPlayers.length - matchFormat);
 
-  // Noms d'affichage : Prénom seul si unique, Prénom + initiale(s) du nom si homonymes
-  const displayNameMap = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const p of presentPlayers) {
-      m.set(p.id, buildDisplayName(p, presentPlayers));
-    }
-    return m;
-  }, [presentPlayers]);
+   // Noms d'affichage : Prénom seul si unique, Prénom + initiale(s) du nom si homonymes
+   const displayNameMap = useMemo(() => {
+     const m = new Map<string, string>();
+     for (const p of presentPlayers) {
+       m.set(p.id, buildDisplayName(p, presentPlayers));
+     }
+     return m;
+   }, [presentPlayers]);
   const dn = (id: string) => displayNameMap.get(id) ?? "";
 
   function assignToSlot(slotKey: string, playerId: string) {
@@ -485,6 +490,75 @@ export function LineupEditor({
     return presentPlayers.find((p) => p.id === id);
   }
 
+  async function handleCreatePlayer() {
+    if (!newPlayerForm.first_name.trim() || !newPlayerForm.last_name.trim()) {
+      toast.error("Nom et prénom requis");
+      return;
+    }
+
+    if (!currentTeam || !selectedEventId) {
+      toast.error("Équipe ou match manquant");
+      return;
+    }
+
+    setCreatingPlayer(true);
+    try {
+      // Step 1: Create player in profiles table
+      const profileRes = await authFetch("/api/players", {
+        method: "POST",
+        body: JSON.stringify({
+          team_id: currentTeam.id,
+          first_name: newPlayerForm.first_name,
+          last_name: newPlayerForm.last_name,
+          shirt_number: newPlayerForm.shirt_number || null,
+        }),
+      });
+
+      if (!profileRes.ok) {
+        const error = await profileRes.json().catch(() => null);
+        const errorMsg = error?.details || error?.error || "Erreur lors de la création du joueur";
+        console.error("Player creation error:", error);
+        throw new Error(errorMsg);
+      }
+
+      const newPlayer = (await profileRes.json()) as Profile;
+      console.log("Created player:", { id: newPlayer.id, name: `${newPlayer.first_name} ${newPlayer.last_name}` });
+
+      // Step 2: Mark player as present for this event
+      const attendRes = await authFetch("/api/players/attendance", {
+        method: "POST",
+        body: JSON.stringify({
+          event_id: selectedEventId,
+          player_id: newPlayer.id,
+          team_id: currentTeam.id,
+        }),
+      });
+      console.log("Attendance response:", { status: attendRes.status, ok: attendRes.ok });
+
+      if (!attendRes.ok) {
+        const error = await attendRes.json().catch(() => null);
+        const errorMsg = error?.details || error?.error || "Erreur lors du marquage du joueur";
+        console.error("Attendance error:", error);
+        throw new Error(errorMsg);
+      }
+
+      // Step 3: Add to presentPlayers so it shows immediately
+      setPresentPlayers((prev) => [...prev, newPlayer]);
+      setNewPlayerForm({ first_name: "", last_name: "", shirt_number: "" });
+      setShowCreatePlayer(false);
+      toast.success(
+        `${newPlayer.first_name} ${newPlayer.last_name} créé et ajouté`
+      );
+    } catch (error) {
+      console.error("Error creating player:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Erreur lors de la création"
+      );
+    } finally {
+      setCreatingPlayer(false);
+    }
+  }
+
   if (!currentTeam) {
     return <div className="flex h-48 items-center justify-center text-muted-foreground">Chargement de l&apos;équipe...</div>;
   }
@@ -695,6 +769,16 @@ export function LineupEditor({
                   ))}
                 </div>
               </div>
+              )}
+            {isCoach && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCreatePlayer(true)}
+                className="w-full"
+              >
+                + Créer un joueur
+              </Button>
             )}
           </div>
         </div>
@@ -811,7 +895,69 @@ export function LineupEditor({
             {Object.keys(assignments).length}/{matchFormat} postes attribués
           </p>
         </div>
-      )}
+       )}
+
+      {/* Create player dialog */}
+      <Dialog open={showCreatePlayer} onOpenChange={setShowCreatePlayer}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-base">Créer un joueur</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="firstname" className="text-sm">Prénom</Label>
+              <Input
+                id="firstname"
+                type="text"
+                placeholder="Ex: Jean"
+                value={newPlayerForm.first_name}
+                onChange={(e) => setNewPlayerForm((p) => ({ ...p, first_name: e.target.value }))}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="lastname" className="text-sm">Nom</Label>
+              <Input
+                id="lastname"
+                type="text"
+                placeholder="Ex: Dupont"
+                value={newPlayerForm.last_name}
+                onChange={(e) => setNewPlayerForm((p) => ({ ...p, last_name: e.target.value }))}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="shirtnumber" className="text-sm">Numéro de maillot</Label>
+              <Input
+                id="shirtnumber"
+                type="number"
+                min="0"
+                max="99"
+                placeholder="Ex: 10"
+                value={newPlayerForm.shirt_number}
+                onChange={(e) => setNewPlayerForm((p) => ({ ...p, shirt_number: e.target.value }))}
+                className="mt-1.5"
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setShowCreatePlayer(false)}
+                disabled={creatingPlayer}
+              >
+                Annuler
+              </Button>
+              <Button
+                onClick={handleCreatePlayer}
+                disabled={creatingPlayer}
+                className="bg-[var(--color-primary-blue)] text-white hover:bg-[var(--color-primary-blue)]/90"
+              >
+                {creatingPlayer ? "Création..." : "Créer"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

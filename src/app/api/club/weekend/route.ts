@@ -35,7 +35,10 @@ export async function GET(req: Request) {
       .order("event_date", { ascending: true });
 
     return NextResponse.json({ teams: teams || [], events: events || [] });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Erreur serveur" },
+      { status: 500 }
+    );
   }
 }

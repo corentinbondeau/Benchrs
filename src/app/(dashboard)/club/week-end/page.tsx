@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
@@ -48,9 +48,8 @@ export default function ClubWeekEndPage() {
   const [teamNames, setTeamNames] = useState<Record<string, string>>({});
   const [weekStart, setWeekStart] = useState<Date>(() => mondayOf(new Date()));
 
-  const load = useCallback(async (start: Date) => {
-    if (!user) return;
-    setLoading(true);
+  async function fetchWeekend(start: Date) {
+    if (!user) return { teams: [] as { id: string; name: string }[], events: [] as WeekendEvent[] };
 
     let clubId: string | null = null;
 
@@ -66,36 +65,38 @@ export default function ClubWeekEndPage() {
       if (cms?.[0]?.club_id) clubId = cms[0].club_id;
     }
 
-    if (!clubId) {
-      setLoading(false);
-      return;
-    }
+    if (!clubId) return { teams: [] as { id: string; name: string }[], events: [] as WeekendEvent[] };
 
     const end = new Date(start);
     end.setDate(end.getDate() + 7);
 
     const res = await authFetch(`/api/club/weekend?clubId=${clubId}&start=${start.toISOString()}&end=${end.toISOString()}`);
-    if (!res.ok) {
-      setLoading(false);
-      return;
-    }
+    if (!res.ok) return { teams: [] as { id: string; name: string }[], events: [] as WeekendEvent[] };
 
     const data = await res.json();
+    return {
+      teams: (data.teams || []) as { id: string; name: string }[],
+      events: (data.events || []) as WeekendEvent[],
+    };
+  }
+
+  function applyWeekend(data: { teams: { id: string; name: string }[]; events: WeekendEvent[] }) {
     const names: Record<string, string> = {};
-    (data.teams || []).forEach((t: any) => {
+    data.teams.forEach((t) => {
       names[t.id] = t.name;
     });
-
     setTeamNames(names);
-    setEvents(data.events || []);
+    setEvents(data.events);
     setLoading(false);
-  }, [user, supabase]);
+  }
 
   useEffect(() => {
-    load(weekStart);
-  }, [weekStart, load]);
+    fetchWeekend(weekStart).then(applyWeekend);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weekStart]);
 
   function changeWeek(dir: -1 | 1) {
+    setLoading(true);
     setWeekStart((prev) => {
       const d = new Date(prev);
       d.setDate(d.getDate() + dir * 7);

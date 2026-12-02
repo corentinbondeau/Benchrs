@@ -140,7 +140,10 @@ export interface Event {
   cancel_reason?: string | null;
   convocations_sent_at?: string | null;
   convocation_lead_days?: number | null;
+  response_deadline?: string | null;
   is_home?: boolean | null;
+  auto_convocation_delay_days?: number | null;
+  auto_convocation_player_ids?: string[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -236,7 +239,7 @@ export type BallVariant = "classic" | "motion";
 
 export interface ExerciseSchematicElement {
   id: string;
-  type: "player" | "cone" | "ball" | "arrow" | "zone" | "shape" | "label";
+  type: "player" | "cone" | "ball" | "arrow" | "zone" | "shape" | "label" | "ladder" | "hurdle" | "hoop";
   x: number;
   y: number;
   x2?: number;
@@ -248,6 +251,7 @@ export interface ExerciseSchematicElement {
   arrowVariant?: ArrowVariant;
   ballVariant?: BallVariant;
   shapeKind?: ShapeKind;
+  rotation?: "horizontal" | "vertical";
 }
 
 export interface ExerciseSchematic {
@@ -776,6 +780,31 @@ export interface MatchAgendaItem {
   sort_order: number;
   created_by: string | null;
   created_at: string;
+}
+
+export interface MatchPrep {
+  id: string;
+  event_id: string;
+  team_id: string;
+  objectives: string[];
+  instructions: string | null;
+  instructions_schema?: ExerciseSchematic | null;
+  opponent_strengths: string | null;
+  opponent_weaknesses: string | null;
+  set_pieces_data?: MatchSetPiece[];
+  created_by: string | null;
+  updated_at: string;
+  created_at: string;
+}
+
+export type MatchSetPieceType = "free_kick_left" | "free_kick_right" | "corner_left" | "corner_right";
+
+export interface MatchSetPiece {
+  id: string;
+  type: MatchSetPieceType;
+  taker_id: string | null;
+  note: string;
+  schema: ExerciseSchematic | null;
 }
 
 export interface Tournament {

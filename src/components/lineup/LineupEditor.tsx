@@ -769,8 +769,7 @@ export function LineupEditor({
                   ))}
                 </div>
               </div>
-            )}
-            
+              )}
             {isCoach && (
               <Button
                 variant="outline"

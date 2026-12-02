@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "@/components/charts";
 import type { Profile } from "@/types";
 
 type PlayerStats = {
@@ -22,6 +22,14 @@ type PlayerStats = {
   presence: number;
 };
 
+type MatchStatsRow = {
+  player_id: string;
+  goals: number | null;
+  assists: number | null;
+  minutes_played: number | null;
+  matches_played: number | null;
+};
+
 export function CompareDialog({ open, onOpenChange, profiles }: { open: boolean; onOpenChange: (open: boolean) => void; profiles: Profile[] }) {
   const { currentTeam } = useTeam();
   const [players, setPlayers] = useState<PlayerStats[]>([]);
@@ -32,7 +40,6 @@ export function CompareDialog({ open, onOpenChange, profiles }: { open: boolean;
 
   useEffect(() => {
     if (!open || !currentTeam) return;
-    setLoading(true);
     const supabase = createClient();
     async function load() {
       const { data: stats } = await supabase
@@ -44,7 +51,7 @@ export function CompareDialog({ open, onOpenChange, profiles }: { open: boolean;
       for (const p of playerList) {
         map.set(p.id, { id: p.id, name: `${p.first_name} ${p.last_name}`, goals: 0, assists: 0, matches: 0, minutes: 0, presence: 0 });
       }
-      for (const s of (stats || []) as any[]) {
+      for (const s of (stats || []) as MatchStatsRow[]) {
         if (map.has(s.player_id)) {
           const m = map.get(s.player_id)!;
           m.goals += s.goals || 0;
@@ -108,7 +115,7 @@ export function CompareDialog({ open, onOpenChange, profiles }: { open: boolean;
             </div>
           )}
           {!loading && selected.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-8">Sélectionnez jusqu'à 4 joueurs à comparer</p>
+            <p className="text-sm text-muted-foreground text-center py-8">Sélectionnez jusqu&apos;à 4 joueurs à comparer</p>
           )}
         </div>
       </DialogContent>

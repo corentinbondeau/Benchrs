@@ -12,6 +12,28 @@ export const EVENT_LOCKED_MESSAGE =
 export const CONVOCATION_LOCKED_MESSAGE =
   "Cet évènement est passé : les convocations sont closes.";
 
+export const RESPONSE_DEADLINE_MESSAGE =
+  "La date limite de réponse est dépassée : vous ne pouvez plus répondre.";
+
+/**
+ * Détermine si la fenêtre de réponse à une convocation est close.
+ *
+ * La date limite (`events.response_deadline`) est optionnelle : tant qu'elle
+ * est absente ou invalide, les réponses restent ouvertes. Le coach/owner n'est
+ * jamais concerné par cette règle (il conserve la main sur les convocations).
+ */
+export function isResponseClosed(
+  responseDeadline: string | Date | null | undefined,
+  now: number = Date.now()
+): boolean {
+  if (!responseDeadline) return false;
+  const deadline =
+    responseDeadline instanceof Date ? responseDeadline : new Date(responseDeadline);
+  const time = deadline.getTime();
+  if (Number.isNaN(time)) return false;
+  return time < now;
+}
+
 /**
  * Détermine si un évènement est verrouillé.
  *
@@ -60,6 +82,66 @@ export function isLockedForRole(
 ): boolean {
   if (isCoach) return false;
   return isEventLocked(eventDate, endDate);
+}
+
+/**
+ * Recalcule la date limite de réponse pour une autre occurrence d'une série
+ * récurrente.
+ *
+ * Règle : chaque occurrence garde sa PROPRE échéance (sa date), seule l'heure
+ * de la journée reste la même. Ex. une séance le mardi à 18h avec « réponse
+ * avant J-1 20h » donne mardi prochain à 18h → réponse avant lundi prochain
+ * 20h, même si les occurrences n'ont pas toutes la même heure de début.
+ *
+ * Le décalage est exprimé en JOURS CALENDRIERS (et non en millisecondes) pour
+ * que l'heure locale reste identique de part et d'autre d'un changement
+ * d'heure.
+ *
+ * @param referenceEventDate  Début de l'occurrence de référence (celle dont la
+ *                            date limite est connue).
+ * @param chosenDeadline      Échéance choisie pour l'occurrence de référence.
+ * @param occurrenceDate      Début de l'occurrence cible.
+ * @returns ISO string, ou `null` si l'une des entrées est absente/invalide.
+ */
+export function shiftDeadlineToOccurrence(
+  referenceEventDate: string | Date | null | undefined,
+  chosenDeadline: string | Date | null | undefined,
+  occurrenceDate: string | Date | null | undefined
+): string | null {
+  if (!referenceEventDate || !chosenDeadline || !occurrenceDate) return null;
+
+  const ref = toValidDate(referenceEventDate);
+  const deadline = toValidDate(chosenDeadline);
+  const occ = toValidDate(occurrenceDate);
+  if (!ref || !deadline || !occ) return null;
+
+  const dayMs = 24 * 60 * 60 * 1000;
+  const dayDiff = Math.round(
+    (startOfLocalDay(deadline).getTime() - startOfLocalDay(ref).getTime()) / dayMs
+  );
+
+  const target = new Date(
+    occ.getFullYear(),
+    occ.getMonth(),
+    occ.getDate() + dayDiff,
+    deadline.getHours(),
+    deadline.getMinutes(),
+    deadline.getSeconds(),
+    0
+  );
+
+  if (Number.isNaN(target.getTime())) return null;
+  return target.toISOString();
+}
+
+/** Début de la journée locale (composants année/mois/jour). */
+function startOfLocalDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function toValidDate(v: string | Date): Date | null {
+  const d = v instanceof Date ? v : new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /**

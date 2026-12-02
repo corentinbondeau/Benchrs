@@ -468,7 +468,7 @@ describe("selectNextSession", () => {
         }),
         makeEvent({
           id: "e-valid",
-          event_date: new Date(NOW + 10 * 60 * 60 * 1000).toISOString(),
+          event_date: new Date(NOW + 4 * 60 * 60 * 1000).toISOString(),
         }),
       ],
       attendances: [

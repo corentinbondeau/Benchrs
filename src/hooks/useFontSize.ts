@@ -78,7 +78,7 @@ export function useFontSize() {
         }
       }
     },
-    [user?.id]
+    [user]
   );
 
   return { fontSize, changeFontSize, loading };

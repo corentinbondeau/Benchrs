@@ -164,7 +164,7 @@ describe("sendAutoConvocations", () => {
        */
       const autoConvocationPlayerIds: string[] = [];
 
-      let shouldSkip = (autoConvocationPlayerIds || []).length === 0;
+      const shouldSkip = (autoConvocationPlayerIds || []).length === 0;
 
       expect(shouldSkip).toBe(true);
     });
@@ -177,7 +177,7 @@ describe("sendAutoConvocations", () => {
        */
       const autoConvocationDelayDays = 0;
 
-      let shouldSkip = !autoConvocationDelayDays || autoConvocationDelayDays === 0;
+      const shouldSkip = !autoConvocationDelayDays || autoConvocationDelayDays === 0;
 
       expect(shouldSkip).toBe(true);
     });
@@ -512,7 +512,16 @@ describe("sendAutoConvocations", () => {
         { playerId: "player-3", parentIds: ["p3a"] },
       ];
 
-      const notificationRows: any[] = [];
+      const notificationRows: {
+        user_id: string;
+        team_id: string;
+        type: string;
+        reference_id: string;
+        title: string;
+        body: string;
+        url: string;
+        scheduled_for: string;
+      }[] = [];
       for (const batch of playerBatches) {
         const targetUserIds = [batch.playerId, ...batch.parentIds];
         for (const userId of targetUserIds) {

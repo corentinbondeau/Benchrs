@@ -21,7 +21,7 @@ export async function POST() {
     if (!profiles) return NextResponse.json({ ok: true, count: 0 });
     
     let count = 0;
-    for (const p of profiles as any[]) {
+    for (const p of profiles as { id: string; first_name: string | null; last_name: string | null }[]) {
       const fn = capitalizeName(p.first_name || "");
       const ln = capitalizeName(p.last_name || "");
       if (fn !== p.first_name || ln !== p.last_name) {

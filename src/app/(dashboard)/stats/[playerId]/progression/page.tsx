@@ -298,16 +298,12 @@ export default function PlayerProgressionPage() {
   }));
 
   // Buts cumulés sur la courbe (LineChart)
-  let cumGoals = 0;
-  const lineDataWithCum = matches.map((m) => {
-    cumGoals += m.goals;
-    return {
-      date: formatDateShort(m.event_date),
-      Minutes: m.minutes_played,
-      "Buts cumulés": cumGoals,
-      ...(m.rating !== null ? { Note: m.rating } : {}),
-    };
-  });
+  const lineDataWithCum = matches.map((m, index) => ({
+    date: formatDateShort(m.event_date),
+    Minutes: m.minutes_played,
+    "Buts cumulés": matches.slice(0, index + 1).reduce((sum, match) => sum + match.goals, 0),
+    ...(m.rating !== null ? { Note: m.rating } : {}),
+  }));
 
   const barData = matches.map((m) => ({
     date: formatDateShort(m.event_date),

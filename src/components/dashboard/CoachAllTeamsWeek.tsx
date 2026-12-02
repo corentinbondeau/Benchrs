@@ -20,6 +20,8 @@ type EventItem = {
   total_count: number;
 };
 
+type EventRow = Pick<EventItem, "id" | "title" | "type" | "event_date" | "team_id" | "opponent" | "location">;
+
 export function CoachAllTeamsWeek() {
   const { user } = useAuth();
   const { currentTeam } = useTeam();
@@ -64,7 +66,7 @@ export function CoachAllTeamsWeek() {
         .order("event_date", { ascending: true });
       
       const items: EventItem[] = [];
-      for (const ev of (evs || []) as any[]) {
+      for (const ev of (evs || []) as EventRow[]) {
         const { count: present } = await supabase
           .from("attendances")
           .select("*", { count: "exact", head: true })

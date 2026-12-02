@@ -115,9 +115,10 @@ export default function RosterPage() {
       for (const p of profList) {
         if (p.role === "player") playerNames[p.id] = `${p.first_name || ""} ${p.last_name || ""}`.trim();
       }
-      for (const l of (links || []) as any[]) {
+      for (const l of (links || []) as { parent_id: string; student_id: string | null; player_id?: string | null }[]) {
         if (!map[l.parent_id]) map[l.parent_id] = [];
-        const name = playerNames[l.student_id || l.player_id];
+        const studentId = l.student_id || l.player_id;
+        const name = studentId ? playerNames[studentId] : undefined;
         if (name && !map[l.parent_id].includes(name)) map[l.parent_id].push(name);
       }
       setParentLinks(map);
