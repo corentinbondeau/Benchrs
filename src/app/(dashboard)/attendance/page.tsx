@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Loader2, Plus, Trash2, Vote, X, Clock, AlertCircle, Users } from "lucide-react";
+import { Calendar, Loader2, Plus, Trash2, Vote, X, Clock, AlertCircle, Users, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
@@ -35,8 +35,29 @@ export default function AttendancePage() {
   const [createPollOpen, setCreatePollOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [pollTitle, setPollTitle] = useState("");
+  const [pollTitleError, setPollTitleError] = useState("");
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
   const supabase = createClient();
+
+  const isTitleValid = pollTitle.trim().length >= 5 && pollTitle.length <= 100;
+  
+  const handleTitleChange = (value: string) => {
+    setPollTitle(value);
+    
+    if (value.length === 0) {
+      setPollTitleError("La question est requise");
+    } else if (value.length < 5) {
+      setPollTitleError("Minimum 5 caractères");
+    } else if (value.length > 100) {
+      setPollTitleError("Maximum 100 caractères");
+    } else {
+      setPollTitleError("");
+    }
+  };
+
+  const validateOptions = (): boolean => {
+    return pollOptions.every(opt => opt.trim().length > 0) && pollOptions.length >= 2;
+  };
 
   const loadAvailability = useCallback(async () => {
     if (!currentTeam) return;
