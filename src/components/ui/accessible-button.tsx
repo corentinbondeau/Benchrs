@@ -1,7 +1,7 @@
-import { ReactNode } from "react";
-import { Button, ButtonProps } from "@/components/ui/button";
+import { ReactNode, ButtonHTMLAttributes } from "react";
+import { Button } from "@/components/ui/button";
 
-interface AccessibleButtonProps extends ButtonProps {
+interface AccessibleButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ariaLabel?: string;
   ariaDescription?: string;
   children?: ReactNode;
@@ -11,17 +11,19 @@ export function AccessibleButton({
   ariaLabel,
   ariaDescription,
   children,
+  id,
   ...props
 }: AccessibleButtonProps) {
   return (
     <Button
       aria-label={ariaLabel}
-      aria-describedby={ariaDescription ? `${props.id}-desc` : undefined}
+      aria-describedby={ariaDescription && id ? `${id}-desc` : undefined}
+      id={id}
       {...props}
     >
       {children}
-      {ariaDescription && (
-        <span id={`${props.id}-desc`} className="sr-only">
+      {ariaDescription && id && (
+        <span id={`${id}-desc`} className="sr-only">
           {ariaDescription}
         </span>
       )}
