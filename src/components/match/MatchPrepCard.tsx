@@ -15,6 +15,7 @@ import {
 } from "@/components/training/ExerciseSchematic";
 import { PitchField } from "@/components/match/PitchField";
 import { SetPieceTemplatePicker } from "@/components/match/SetPieceTemplatePicker";
+import { OpponentComparisonCard, type OpponentComparison } from "@/components/match/OpponentComparisonCard";
 import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile, Formation } from "@/types";
@@ -96,6 +97,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
   const [form, setForm] = useState<PrepForm>(EMPTY_PREP);
   const [players, setPlayers] = useState<Profile[]>([]);
   const [formation, setFormation] = useState<Formation | null>(null);
+  const [opponent, setOpponent] = useState<OpponentComparison | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -109,7 +111,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [prepRes, activePlayers, formationRes] = await Promise.all([
+    const [prepRes, activePlayers, formationRes, eventRes] = await Promise.all([
       supabase.from("match_prep").select("*").eq("event_id", eventId).maybeSingle(),
       fetchTeamActivePlayers(teamId),
       supabase
@@ -120,6 +122,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase.from("events").select("*").eq("id", eventId).maybeSingle(),
     ]);
     return {
       prep: (prepRes.data as MatchPrep | null) ?? null,
@@ -127,17 +130,27 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         (a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999)
       ),
       formation: (formationRes.data as Formation | null) ?? null,
+      event: eventRes.data,
     };
   }, [eventId, teamId]);
 
   useEffect(() => {
     let cancelled = false;
     load()
-      .then(({ prep, players: loadedPlayers, formation: loadedFormation }) => {
+      .then(({ prep, players: loadedPlayers, formation: loadedFormation, event }) => {
         if (cancelled) return;
         setForm(toForm(prep));
         setPlayers(loadedPlayers);
         setFormation(loadedFormation);
+
+        // Parse opponent data from event
+        if (event && event.opponent_name) {
+          setOpponent({
+            name: event.opponent_name,
+            formation: event.opponent_formation,
+          });
+        }
+
         setLoading(false);
       })
       .catch(() => {
@@ -461,33 +474,43 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
 
         {/* Analyse adversaire */}
         <div className="grid gap-3 sm:grid-cols-2">
-          {readOnly ? (
-            <>
-              <ReadBlock label="Points forts adverse" value={form.opponent_strengths} />
-              <ReadBlock label="Points faibles adverse" value={form.opponent_weaknesses} />
-            </>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="prep-strengths">Points forts adverse</Label>
-                <Textarea
-                  id="prep-strengths"
-                  value={form.opponent_strengths}
-                  onChange={(e) => setField("opponent_strengths", e.target.value)}
-                  rows={2}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="prep-weaknesses">Points faibles adverse</Label>
-                <Textarea
-                  id="prep-weaknesses"
-                  value={form.opponent_weaknesses}
-                  onChange={(e) => setField("opponent_weaknesses", e.target.value)}
-                  rows={2}
-                />
-              </div>
-            </>
-          )}
+          {/* Opponent Comparison Card */}
+          <OpponentComparisonCard
+            opponent={opponent}
+            ourFormation={formation?.name}
+            loading={loading}
+          />
+
+          {/* Text analysis */}
+          <div className="space-y-1.5">
+            {readOnly ? (
+              <>
+                <ReadBlock label="Points forts adverse" value={form.opponent_strengths} />
+                <ReadBlock label="Points faibles adverse" value={form.opponent_weaknesses} />
+              </>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prep-strengths">Points forts adverse</Label>
+                  <Textarea
+                    id="prep-strengths"
+                    value={form.opponent_strengths}
+                    onChange={(e) => setField("opponent_strengths", e.target.value)}
+                    rows={2}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="prep-weaknesses">Points faibles adverse</Label>
+                  <Textarea
+                    id="prep-weaknesses"
+                    value={form.opponent_weaknesses}
+                    onChange={(e) => setField("opponent_weaknesses", e.target.value)}
+                    rows={2}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Coups de pied arrêtés */}
