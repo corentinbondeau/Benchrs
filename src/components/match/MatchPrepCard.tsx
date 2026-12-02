@@ -13,9 +13,10 @@ import {
   ExerciseSchematicDialog,
   ExerciseSchematicView,
 } from "@/components/training/ExerciseSchematic";
-import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X } from "lucide-react";
+import { PitchField } from "@/components/match/PitchField";
+import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
-import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile } from "@/types";
+import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile, Formation } from "@/types";
 
 interface MatchPrepCardProps {
   eventId: string;
@@ -92,6 +93,7 @@ function ReadBlock({ label, value }: { label: string; value: string }) {
 export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) {
   const [form, setForm] = useState<PrepForm>(EMPTY_PREP);
   const [players, setPlayers] = useState<Profile[]>([]);
+  const [formation, setFormation] = useState<Formation | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -104,25 +106,35 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [prepRes, activePlayers] = await Promise.all([
+    const [prepRes, activePlayers, formationRes] = await Promise.all([
       supabase.from("match_prep").select("*").eq("event_id", eventId).maybeSingle(),
       fetchTeamActivePlayers(teamId),
+      supabase
+        .from("formations")
+        .select("*")
+        .eq("event_id", eventId)
+        .eq("team_id", teamId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
     return {
       prep: (prepRes.data as MatchPrep | null) ?? null,
       players: activePlayers.sort(
         (a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999)
       ),
+      formation: (formationRes.data as Formation | null) ?? null,
     };
   }, [eventId, teamId]);
 
   useEffect(() => {
     let cancelled = false;
     load()
-      .then(({ prep, players: loadedPlayers }) => {
+      .then(({ prep, players: loadedPlayers, formation: loadedFormation }) => {
         if (cancelled) return;
         setForm(toForm(prep));
         setPlayers(loadedPlayers);
+        setFormation(loadedFormation);
         setLoading(false);
       })
       .catch(() => {
@@ -351,6 +363,39 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
             </>
           )}
         </div>
+
+        {/* Formation & Composition */}
+        {formation && formation.formation_data && (
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              Formation: {formation.name} — {formation.formation_data?.positions?.length ?? 0} joueurs
+            </Label>
+            <div className="rounded-lg bg-muted/50 p-3">
+              {(() => {
+                // Convert formation data to player map
+                const playerMap = new Map(players.map((p) => [p.id, p]));
+                const positions = formation.formation_data?.positions ?? [];
+                return positions.length > 0 ? (
+                  <div className="max-w-sm mx-auto">
+                    <PitchField
+                      positions={positions}
+                      players={playerMap}
+                      captainId={formation.formation_data?.captain_id}
+                      showLabels={false}
+                      animationEnabled={false}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Formation enregistrée mais sans joueurs assignés</p>
+                );
+              })()}
+            </div>
+            {!readOnly && (
+              <p className="text-xs text-muted-foreground">ℹ️ Modifiez la composition dans l'onglet Feuille de match</p>
+            )}
+          </div>
+        )}
 
         {/* Consignes */}
         {readOnly ? (
