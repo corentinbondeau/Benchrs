@@ -386,6 +386,8 @@ async function getOpponentStats(
     }
 
     // 6. Prendre les 5 derniers matchs pour l'historique (par matchday_number)
+    const recentMatches: RecentMatch[] = [];
+    const lastFiveMatches = opponentMatches
       .sort((a, b) => (b.matchday_number || 0) - (a.matchday_number || 0))
       .slice(0, 5)
       .sort((a, b) => (a.matchday_number || 0) - (b.matchday_number || 0)); // Trier du plus ancien au plus récent
