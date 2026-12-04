@@ -155,7 +155,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         if (loadedEvent && loadedEvent.opponent) {
           setOpponent({
             name: loadedEvent.opponent,
-            formation: loadedEvent.opponent_formation,
+            formation: null, // Formation data not available on Event type
           });
         }
 
