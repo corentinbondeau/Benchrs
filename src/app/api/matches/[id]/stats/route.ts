@@ -472,5 +472,4 @@ async function getOpponentStats(
     console.error("[stats] getOpponentStats error:", error);
     return {};
   }
-  }
 }
