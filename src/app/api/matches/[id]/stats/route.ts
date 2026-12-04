@@ -351,9 +351,41 @@ async function getOpponentStats(
         (match.away_team?.toUpperCase() === opponentName.toUpperCase())
     );
 
-    // 5. Prendre les 5 derniers matchs pour l'historique (par matchday_number)
-    const recentMatches: RecentMatch[] = [];
-    const lastFiveMatches = opponentMatches
+    // 5. Fallback : calculer depuis les matchs du championnat si official_standings vide ou absent
+    if (!opponentTeamStats && opponentMatches.length > 0) {
+      let won = 0,
+        drawn = 0,
+        lost = 0,
+        goalsFor = 0,
+        goalsAgainst = 0;
+
+      opponentMatches.forEach((match) => {
+        const isHome = match.home_team?.toUpperCase() === opponentName.toUpperCase();
+        
+        const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
+        const scoreAgainst = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
+
+        goalsFor += scoreFor;
+        goalsAgainst += scoreAgainst;
+
+        if (scoreFor > scoreAgainst) won++;
+        else if (scoreFor === scoreAgainst) drawn++;
+        else lost++;
+      });
+
+      opponentTeamStats = {
+        rank: undefined,
+        points: won * 3 + drawn * 1,
+        played: opponentMatches.length,
+        won,
+        drawn,
+        lost,
+        goals_for: goalsFor,
+        goals_against: goalsAgainst,
+      };
+    }
+
+    // 6. Prendre les 5 derniers matchs pour l'historique (par matchday_number)
       .sort((a, b) => (b.matchday_number || 0) - (a.matchday_number || 0))
       .slice(0, 5)
       .sort((a, b) => (a.matchday_number || 0) - (b.matchday_number || 0)); // Trier du plus ancien au plus récent
