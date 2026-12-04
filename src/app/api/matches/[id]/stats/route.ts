@@ -7,10 +7,9 @@ import {
   unauthorized,
 } from "@/lib/api-auth";
 import type { MatchStatisticsDisplay, TeamStats, RecentMatch } from "@/types";
-import { fetchPouleStandingsServer } from "@/lib/dofa/server-fetch";
+import { fetchPouleStandingsServer, fetchAllPouleMatchesServer } from "@/lib/dofa/server-fetch";
 import { computeStandings } from "@/lib/dofa/standings";
-import { fetchAllPouleMatchesServer } from "@/lib/dofa/server-fetch";
-import { parseMatches } from "@/lib/dofa/parse-matches";
+import { parseDofaMatches } from "@/lib/dofa/parse-matches";
 
 interface StatsRequest {
   eventId: string;
@@ -158,7 +157,7 @@ async function getTeamStats(
         );
 
         // Parser les matchs
-        const parsedMatches = parseMatches(dofaMatches);
+        const parsedMatches = parseDofaMatches(dofaMatches);
 
         // Calculer le classement
         const standings = computeStandings(parsedMatches);
@@ -356,7 +355,7 @@ async function getOpponentStats(
         );
 
         // Parser les matchs
-        const parsedMatches = parseMatches(dofaMatches);
+        const parsedMatches = parseDofaMatches(dofaMatches);
 
         // Calculer le classement
         const standings = computeStandings(parsedMatches);
