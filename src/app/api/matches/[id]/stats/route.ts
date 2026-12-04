@@ -142,20 +142,21 @@ async function getTeamStats(
       const ourStanding = officialStandings.find(
         (s: any) =>
           s.team_name?.toUpperCase().includes(team.name.toUpperCase()) ||
-          s.nom_equipe?.toUpperCase().includes(team.name.toUpperCase())
+          s.nom_equipe?.toUpperCase().includes(team.name.toUpperCase()) ||
+          s.equipe?.toUpperCase().includes(team.name.toUpperCase())
       );
 
       if (ourStanding) {
         // Extraire les stats du classement officiel
         return {
-          rank: ourStanding.rank || ourStanding.classement || ourStanding.position,
-          points: ourStanding.points || ourStanding.pts || 0,
-          played: ourStanding.played || ourStanding.matchs_joues || 0,
-          won: ourStanding.won || ourStanding.victoires || 0,
-          drawn: ourStanding.drawn || ourStanding.nuls || 0,
-          lost: ourStanding.lost || ourStanding.defaites || 0,
-          goals_for: ourStanding.goals_for || ourStanding.buts_pour || 0,
-          goals_against: ourStanding.goals_against || ourStanding.buts_contre || 0,
+          rank: ourStanding.rank || ourStanding.classement || ourStanding.position || ourStanding['#'],
+          points: ourStanding.points || ourStanding.pts || ourStanding.Pts || 0,
+          played: ourStanding.played || ourStanding.matchs_joues || ourStanding.j || ourStanding.J || 0,
+          won: ourStanding.won || ourStanding.victoires || ourStanding.v || ourStanding.V || 0,
+          drawn: ourStanding.drawn || ourStanding.nuls || ourStanding.n || ourStanding.N || 0,
+          lost: ourStanding.lost || ourStanding.defaites || ourStanding.d || ourStanding.D || 0,
+          goals_for: ourStanding.goals_for || ourStanding.buts_pour || ourStanding.bp || ourStanding.BP || 0,
+          goals_against: ourStanding.goals_against || ourStanding.buts_contre || ourStanding.bc || ourStanding.BC || 0,
         };
       }
     }
@@ -315,21 +316,22 @@ async function getOpponentStats(
     if (officialStandings && Array.isArray(officialStandings)) {
       const opponentStanding = officialStandings.find(
         (s: any) =>
-          s.team_name?.toUpperCase() === opponentName.toUpperCase() ||
-          s.nom_equipe?.toUpperCase() === opponentName.toUpperCase()
+          s.team_name?.toUpperCase().includes(opponentName.toUpperCase()) ||
+          s.nom_equipe?.toUpperCase().includes(opponentName.toUpperCase()) ||
+          s.equipe?.toUpperCase().includes(opponentName.toUpperCase())
       );
 
       if (opponentStanding) {
         // Prendre les stats DIRECTEMENT du classement officiel
         opponentTeamStats = {
-          rank: opponentStanding.rank || opponentStanding.classement || opponentStanding.position,
-          points: opponentStanding.points || opponentStanding.pts || 0,
-          played: opponentStanding.played || opponentStanding.matchs_joues || opponentStanding.j || 0,
-          won: opponentStanding.won || opponentStanding.victoires || opponentStanding.v || 0,
-          drawn: opponentStanding.drawn || opponentStanding.nuls || opponentStanding.n || 0,
-          lost: opponentStanding.lost || opponentStanding.defaites || opponentStanding.d || 0,
-          goals_for: opponentStanding.goals_for || opponentStanding.buts_pour || opponentStanding.bp || 0,
-          goals_against: opponentStanding.goals_against || opponentStanding.buts_contre || opponentStanding.bc || 0,
+          rank: opponentStanding.rank || opponentStanding.classement || opponentStanding.position || opponentStanding['#'],
+          points: opponentStanding.points || opponentStanding.pts || opponentStanding.Pts || 0,
+          played: opponentStanding.played || opponentStanding.matchs_joues || opponentStanding.j || opponentStanding.J || 0,
+          won: opponentStanding.won || opponentStanding.victoires || opponentStanding.v || opponentStanding.V || 0,
+          drawn: opponentStanding.drawn || opponentStanding.nuls || opponentStanding.n || opponentStanding.N || 0,
+          lost: opponentStanding.lost || opponentStanding.defaites || opponentStanding.d || opponentStanding.D || 0,
+          goals_for: opponentStanding.goals_for || opponentStanding.buts_pour || opponentStanding.bp || opponentStanding.BP || 0,
+          goals_against: opponentStanding.goals_against || opponentStanding.buts_contre || opponentStanding.bc || opponentStanding.BC || 0,
         };
       }
     }
