@@ -178,7 +178,9 @@ async function getTeamStats(
       goalsAgainst = 0;
 
     ourMatches.forEach((match) => {
-      const isHome = match.home_team && match.away_team;
+      // Déterminer si on est à domicile ou à l'extérieur en regardant le nom
+      const isHome = match.home_team?.toUpperCase() === team.name.toUpperCase();
+      
       const scoreUs = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
       const scoreThem = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
 
@@ -232,7 +234,18 @@ async function getRecentMatches(
 
     const championship = championships[0];
 
-    // 2. Récupérer SEULEMENT les matchs de notre équipe dans ce championnat
+    // 2. Récupérer le nom de notre équipe
+    const { data: team } = await supabase
+      .from("teams")
+      .select("name")
+      .eq("id", teamId)
+      .single();
+
+    if (!team) {
+      return [];
+    }
+
+    // 3. Récupérer SEULEMENT les matchs de notre équipe dans ce championnat
     const { data: ourMatches } = await supabase
       .from("championship_standings")
       .select("*")
@@ -245,10 +258,10 @@ async function getRecentMatches(
       return [];
     }
 
-    // 3. Transformer en RecentMatch
+    // 4. Transformer en RecentMatch
     return ourMatches
       .map((m) => {
-        const isHome = m.home_team && m.away_team; // Les deux sont présents
+        const isHome = m.home_team?.toUpperCase() === team.name.toUpperCase();
         const scoreUs = isHome ? m.home_score ?? 0 : m.away_score ?? 0;
         const scoreThem = isHome ? m.away_score ?? 0 : m.home_score ?? 0;
         const opponent = isHome ? m.away_team : m.home_team;
@@ -306,11 +319,11 @@ async function getOpponentStats(
       return {};
     }
 
-    // 3. Filtrer les matchs de l'adversaire
+    // 3. Filtrer les matchs de l'adversaire avec comparaison exacte
     const opponentMatches = allMatches.filter(
       (match) =>
-        (match.home_team?.toUpperCase().includes(opponentName.toUpperCase())) ||
-        (match.away_team?.toUpperCase().includes(opponentName.toUpperCase()))
+        (match.home_team?.toUpperCase() === opponentName.toUpperCase()) ||
+        (match.away_team?.toUpperCase() === opponentName.toUpperCase())
     );
 
     // 4. Essayer de récupérer les stats officielles de l'adversaire
@@ -319,8 +332,8 @@ async function getOpponentStats(
     if (officialStandings && Array.isArray(officialStandings)) {
       const opponentStanding = officialStandings.find(
         (s: any) =>
-          s.team_name?.toUpperCase().includes(opponentName.toUpperCase()) ||
-          s.nom_equipe?.toUpperCase().includes(opponentName.toUpperCase())
+          s.team_name?.toUpperCase() === opponentName.toUpperCase() ||
+          s.nom_equipe?.toUpperCase() === opponentName.toUpperCase()
       );
 
       if (opponentStanding) {
@@ -346,9 +359,7 @@ async function getOpponentStats(
         goalsAgainst = 0;
 
       opponentMatches.forEach((match) => {
-        const isHome =
-          match.home_team?.toUpperCase().includes(opponentName.toUpperCase()) &&
-          !match.away_team?.toUpperCase().includes(opponentName.toUpperCase());
+        const isHome = match.home_team?.toUpperCase() === opponentName.toUpperCase();
         
         const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
         const scoreAgainst = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
@@ -381,9 +392,7 @@ async function getOpponentStats(
 
     if (lastFiveMatches.length > 0) {
       lastFiveMatches.forEach((match) => {
-        const isHome =
-          match.home_team?.toUpperCase().includes(opponentName.toUpperCase()) &&
-          !match.away_team?.toUpperCase().includes(opponentName.toUpperCase());
+        const isHome = match.home_team?.toUpperCase() === opponentName.toUpperCase();
         const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
         const scoreAgainst = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
         const opponent = isHome ? match.away_team : match.home_team;
