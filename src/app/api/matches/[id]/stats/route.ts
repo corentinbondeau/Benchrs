@@ -128,6 +128,17 @@ async function getTeamStats(
 
     const championship = championships[0];
 
+    // DEBUG: Log ce qu'on récupère
+    console.log("[stats] getTeamStats - Championship found:", {
+      id: championship.id,
+      name: championship.name,
+      team_id: championship.team_id,
+      has_dofa_identifiers: !!(championship.dofa_cp_no && championship.dofa_phase && championship.dofa_poule),
+      dofa_cp_no: championship.dofa_cp_no,
+      dofa_phase: championship.dofa_phase,
+      dofa_poule: championship.dofa_poule,
+    });
+
     // 2. Récupérer le nom de notre équipe
     const { data: team } = await supabase
       .from("teams")
@@ -186,6 +197,8 @@ async function getTeamStats(
         console.warn("[stats] Error fetching DOFA standings:", dofa_error);
         // Continuer avec le fallback
       }
+    } else {
+      console.log("[stats] No DOFA identifiers found, skipping DOFA lookup");
     }
 
     // 4. Fallback : calculer depuis les matchs du championnat si DOFA indisponible
@@ -335,6 +348,18 @@ async function getOpponentStats(
     }
 
     const championship = championships[0];
+
+    // DEBUG: Log ce qu'on récupère
+    console.log("[stats] getOpponentStats - Championship found:", {
+      id: championship.id,
+      name: championship.name,
+      team_id: championship.team_id,
+      opponentName,
+      has_dofa_identifiers: !!(championship.dofa_cp_no && championship.dofa_phase && championship.dofa_poule),
+      dofa_cp_no: championship.dofa_cp_no,
+      dofa_phase: championship.dofa_phase,
+      dofa_poule: championship.dofa_poule,
+    });
 
     // 2. Essayer de récupérer les stats depuis DOFA si les identifiants existent
     let opponentTeamStats: TeamStats | undefined;
