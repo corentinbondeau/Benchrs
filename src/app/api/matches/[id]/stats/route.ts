@@ -384,11 +384,12 @@ async function getOpponentStats(
       };
     }
 
-    // 6. Prendre les 5 derniers matchs pour l'historique
+    // 6. Prendre les 5 derniers matchs pour l'historique (par matchday_number)
     const recentMatches: RecentMatch[] = [];
     const lastFiveMatches = opponentMatches
       .sort((a, b) => (b.matchday_number || 0) - (a.matchday_number || 0))
-      .slice(0, 5);
+      .slice(0, 5)
+      .sort((a, b) => (a.matchday_number || 0) - (b.matchday_number || 0)); // Trier du plus ancien au plus récent
 
     if (lastFiveMatches.length > 0) {
       lastFiveMatches.forEach((match) => {
@@ -413,7 +414,7 @@ async function getOpponentStats(
 
     return {
       stats: opponentTeamStats,
-      recentMatches: recentMatches.length > 0 ? recentMatches.reverse() : undefined,
+      recentMatches: recentMatches.length > 0 ? recentMatches : undefined,
     };
   } catch (error) {
     console.error("[stats] getOpponentStats error:", error);
