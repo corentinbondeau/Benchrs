@@ -103,53 +103,52 @@ export async function POST(
 }
 
 /**
- * Récupère les statistiques d'une équipe depuis championship_standings
- * en cherchant son classement actuel
+ * Récupère les statistiques d'une équipe en calculant à partir de ses matchs passés
  */
 async function getTeamStats(
   supabase: ReturnType<typeof createAdminClient>,
   teamId: string
 ): Promise<TeamStats | undefined> {
   try {
-    // Chercher le dernier championnat pour cette équipe
-    const { data: championships } = await supabase
-      .from("championships")
-      .select("id")
-      .eq("team_id", teamId)
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (!championships || championships.length === 0) {
-      return undefined;
-    }
-
-    const championshipId = championships[0].id;
-
-    // Chercher l'équipe dans le classement de ce championnat
-    const { data: standings } = await supabase
-      .from("championship_standings")
+    const { data: matches } = await supabase
+      .from("events")
       .select("*")
-      .eq("championship_id", championshipId)
-      // Chercher l'équipe dans la table (par team_id ou par comparaison de nom)
-      .limit(1);
+      .eq("team_id", teamId)
+      .eq("type", "match")
+      .in("status", ["completed", "ongoing"]);
 
-    if (!standings || standings.length === 0) {
+    if (!matches || matches.length === 0) {
       return undefined;
     }
 
-    // Note: La structure championship_standings peut varier.
-    // On suppose qu'elle a les champs : points, played, won, drawn, lost, goals_for, goals_against
-    const standing = standings[0];
+    let won = 0,
+      drawn = 0,
+      lost = 0,
+      goalsFor = 0,
+      goalsAgainst = 0;
+
+    matches.forEach((m) => {
+      const scoreUs = m.score_us ?? 0;
+      const scoreThem = m.score_them ?? 0;
+      goalsFor += scoreUs;
+      goalsAgainst += scoreThem;
+      if (scoreUs > scoreThem) won++;
+      else if (scoreUs === scoreThem) drawn++;
+      else lost++;
+    });
+
+    const played = matches.length;
+    const points = won * 3 + drawn * 1;
 
     return {
-      rank: standing.rank,
-      points: standing.points ?? 0,
-      played: standing.played ?? 0,
-      won: standing.won,
-      drawn: standing.drawn,
-      lost: standing.lost,
-      goals_for: standing.goals_for ?? 0,
-      goals_against: standing.goals_against ?? 0,
+      rank: undefined, // Pas de classement disponible sans table dedicated
+      points,
+      played,
+      won,
+      drawn,
+      lost,
+      goals_for: goalsFor,
+      goals_against: goalsAgainst,
     };
   } catch {
     return undefined;
@@ -177,6 +176,18 @@ async function getRecentMatches(
       return [];
     }
 
+    // Calculer stats cumulées
+    let won = 0,
+      drawn = 0,
+      lost = 0;
+    matches.forEach((m) => {
+      const scoreUs = m.score_us ?? 0;
+      const scoreThem = m.score_them ?? 0;
+      if (scoreUs > scoreThem) won++;
+      else if (scoreUs === scoreThem) drawn++;
+      else lost++;
+    });
+
     return matches
       .map((m) => {
         const scoreUs = m.score_us ?? 0;
@@ -202,8 +213,7 @@ async function getRecentMatches(
 
 /**
  * Récupère les statistiques d'une équipe adversaire
- * Cherche d'abord dans championship_standings via DOFA,
- * puis cherche des matchs passés contre cet adversaire
+ * Cherche les matchs passés contre cet adversaire et calcule les stats
  */
 async function getOpponentStats(
   supabase: ReturnType<typeof createAdminClient>,
@@ -211,31 +221,6 @@ async function getOpponentStats(
   ourTeamId: string
 ): Promise<{ stats?: TeamStats; recentMatches?: RecentMatch[] }> {
   try {
-    // Chercher l'adversaire dans championship_standings
-    // Note: Cela suppose une recherche par nom d'équipe dans la colonne appropriée
-    const { data: standings } = await supabase
-      .from("championship_standings")
-      .select("*")
-      .ilike("home_team", `%${opponentName}%`)
-      .or(`away_team.ilike.%${opponentName}%`)
-      .limit(10);
-
-    let opponentTeamStats: TeamStats | undefined;
-
-    if (standings && standings.length > 0) {
-      const standing = standings[0];
-      opponentTeamStats = {
-        rank: standing.rank,
-        points: standing.points ?? 0,
-        played: standing.played ?? 0,
-        won: standing.won,
-        drawn: standing.drawn,
-        lost: standing.lost,
-        goals_for: standing.goals_for ?? 0,
-        goals_against: standing.goals_against ?? 0,
-      };
-    }
-
     // Chercher les 5 derniers matchs contre cet adversaire
     const { data: matches } = await supabase
       .from("events")
@@ -245,31 +230,60 @@ async function getOpponentStats(
       .eq("type", "match")
       .in("status", ["completed", "ongoing"])
       .order("event_date", { ascending: false })
-      .limit(5);
+      .limit(10); // On prend plus pour calculer les stats
 
-    const recentMatches: RecentMatch[] = [];
-    if (matches) {
-      recentMatches.push(
-        ...matches
-          .map((m) => {
-            const scoreUs = m.score_us ?? 0;
-            const scoreThem = m.score_them ?? 0;
-
-            let result: "win" | "draw" | "loss" = "draw";
-            if (scoreUs > scoreThem) result = "win";
-            else if (scoreUs < scoreThem) result = "loss";
-
-            return {
-              date: m.event_date,
-              opponent: m.opponent ?? "Adversaire inconnu",
-              our_score: scoreUs,
-              their_score: scoreThem,
-              result,
-            };
-          })
-          .reverse()
-      );
+    if (!matches || matches.length === 0) {
+      return {};
     }
+
+    // Calculer les stats adverses (du point de vue de l'adversaire, donc les scores sont inversés)
+    let won = 0,
+      drawn = 0,
+      lost = 0,
+      goalsFor = 0,
+      goalsAgainst = 0;
+
+    matches.forEach((m) => {
+      const scoreUs = m.score_us ?? 0;
+      const scoreThem = m.score_them ?? 0;
+      goalsFor += scoreThem; // Leurs buts marqués
+      goalsAgainst += scoreUs; // Leurs buts encaissés
+      if (scoreThem > scoreUs) won++;
+      else if (scoreThem === scoreUs) drawn++;
+      else lost++;
+    });
+
+    const opponentTeamStats: TeamStats = {
+      rank: undefined,
+      points: won * 3 + drawn * 1,
+      played: matches.length,
+      won,
+      drawn,
+      lost,
+      goals_for: goalsFor,
+      goals_against: goalsAgainst,
+    };
+
+    // Prendre les 5 derniers pour l'historique (inverse chronologique déjà fait)
+    const recentMatches: RecentMatch[] = matches
+      .slice(0, 5)
+      .map((m) => {
+        const scoreUs = m.score_us ?? 0;
+        const scoreThem = m.score_them ?? 0;
+
+        let result: "win" | "draw" | "loss" = "draw";
+        if (scoreThem > scoreUs) result = "win";
+        else if (scoreThem < scoreUs) result = "loss";
+
+        return {
+          date: m.event_date,
+          opponent: m.opponent ?? "Adversaire inconnu",
+          our_score: scoreThem, // Score de l'adversaire
+          their_score: scoreUs, // Notre score (du point de vue de l'adversaire)
+          result,
+        };
+      })
+      .reverse();
 
     return {
       stats: opponentTeamStats,
