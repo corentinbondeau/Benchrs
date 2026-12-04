@@ -125,6 +125,17 @@ async function getTeamStats(
 
     const championship = championships[0];
 
+    // DEBUG: Log ce qu'on récupère
+    console.log("[stats] getTeamStats - Championship found:", {
+      id: championship.id,
+      name: championship.name,
+      team_id: championship.team_id,
+      has_official_standings: !!championship.official_standings,
+      official_standings_type: typeof championship.official_standings,
+      official_standings_length: Array.isArray(championship.official_standings) ? championship.official_standings.length : 'N/A',
+      official_standings_first_item: Array.isArray(championship.official_standings) ? championship.official_standings[0] : null,
+    });
+
     // 2. Récupérer le nom de notre équipe
     const { data: team } = await supabase
       .from("teams")
@@ -309,6 +320,18 @@ async function getOpponentStats(
     }
 
     const championship = championships[0];
+
+    // DEBUG: Log ce qu'on récupère
+    console.log("[stats] getOpponentStats - Championship found:", {
+      id: championship.id,
+      name: championship.name,
+      team_id: championship.team_id,
+      opponentName,
+      has_official_standings: !!championship.official_standings,
+      official_standings_type: typeof championship.official_standings,
+      official_standings_length: Array.isArray(championship.official_standings) ? championship.official_standings.length : 'N/A',
+      official_standings_first_item: Array.isArray(championship.official_standings) ? championship.official_standings[0] : null,
+    });
 
     // 2. Récupérer les stats officielles de l'adversaire depuis official_standings
     let opponentTeamStats: TeamStats | undefined;
