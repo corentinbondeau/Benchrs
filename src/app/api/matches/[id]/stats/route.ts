@@ -286,8 +286,8 @@ async function getRecentMatches(
 }
 
 /**
- * Récupère les statistiques d'une équipe adversaire depuis le classement officiel
- * et les 5 derniers matchs du championnat
+ * Récupère les statistiques d'une équipe adversaire depuis le classement officiel UNIQUEMENT
+ * Les matchs du championnat ne servent que pour l'historique des 5 derniers matchs
  */
 async function getOpponentStats(
   supabase: ReturnType<typeof createAdminClient>,
@@ -309,24 +309,7 @@ async function getOpponentStats(
 
     const championship = championships[0];
 
-    // 2. Récupérer TOUS les matchs du championnat
-    const { data: allMatches } = await supabase
-      .from("championship_standings")
-      .select("*")
-      .eq("championship_id", championship.id);
-
-    if (!allMatches || allMatches.length === 0) {
-      return {};
-    }
-
-    // 3. Filtrer les matchs de l'adversaire avec comparaison exacte
-    const opponentMatches = allMatches.filter(
-      (match) =>
-        (match.home_team?.toUpperCase() === opponentName.toUpperCase()) ||
-        (match.away_team?.toUpperCase() === opponentName.toUpperCase())
-    );
-
-    // 4. Essayer de récupérer les stats officielles de l'adversaire
+    // 2. Récupérer les stats officielles de l'adversaire depuis official_standings
     let opponentTeamStats: TeamStats | undefined;
     const officialStandings = championship.official_standings as any;
     if (officialStandings && Array.isArray(officialStandings)) {
@@ -337,54 +320,38 @@ async function getOpponentStats(
       );
 
       if (opponentStanding) {
+        // Prendre les stats DIRECTEMENT du classement officiel
         opponentTeamStats = {
           rank: opponentStanding.rank || opponentStanding.classement || opponentStanding.position,
           points: opponentStanding.points || opponentStanding.pts || 0,
-          played: opponentStanding.played || opponentStanding.matchs_joues || 0,
-          won: opponentStanding.won || opponentStanding.victoires || 0,
-          drawn: opponentStanding.drawn || opponentStanding.nuls || 0,
-          lost: opponentStanding.lost || opponentStanding.defaites || 0,
-          goals_for: opponentStanding.goals_for || opponentStanding.buts_pour || 0,
-          goals_against: opponentStanding.goals_against || opponentStanding.buts_contre || 0,
+          played: opponentStanding.played || opponentStanding.matchs_joues || opponentStanding.j || 0,
+          won: opponentStanding.won || opponentStanding.victoires || opponentStanding.v || 0,
+          drawn: opponentStanding.drawn || opponentStanding.nuls || opponentStanding.n || 0,
+          lost: opponentStanding.lost || opponentStanding.defaites || opponentStanding.d || 0,
+          goals_for: opponentStanding.goals_for || opponentStanding.buts_pour || opponentStanding.bp || 0,
+          goals_against: opponentStanding.goals_against || opponentStanding.buts_contre || opponentStanding.bc || 0,
         };
       }
     }
 
-    // 5. Fallback : calculer les stats si pas trouvé dans official_standings
-    if (!opponentTeamStats && opponentMatches.length > 0) {
-      let won = 0,
-        drawn = 0,
-        lost = 0,
-        goalsFor = 0,
-        goalsAgainst = 0;
+    // 3. Récupérer TOUS les matchs du championnat pour l'historique
+    const { data: allMatches } = await supabase
+      .from("championship_standings")
+      .select("*")
+      .eq("championship_id", championship.id);
 
-      opponentMatches.forEach((match) => {
-        const isHome = match.home_team?.toUpperCase() === opponentName.toUpperCase();
-        
-        const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
-        const scoreAgainst = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
-
-        goalsFor += scoreFor;
-        goalsAgainst += scoreAgainst;
-
-        if (scoreFor > scoreAgainst) won++;
-        else if (scoreFor === scoreAgainst) drawn++;
-        else lost++;
-      });
-
-      opponentTeamStats = {
-        rank: undefined,
-        points: won * 3 + drawn * 1,
-        played: opponentMatches.length,
-        won,
-        drawn,
-        lost,
-        goals_for: goalsFor,
-        goals_against: goalsAgainst,
-      };
+    if (!allMatches || allMatches.length === 0) {
+      return { stats: opponentTeamStats };
     }
 
-    // 6. Prendre les 5 derniers matchs pour l'historique (par matchday_number)
+    // 4. Filtrer les matchs de l'adversaire avec comparaison exacte
+    const opponentMatches = allMatches.filter(
+      (match) =>
+        (match.home_team?.toUpperCase() === opponentName.toUpperCase()) ||
+        (match.away_team?.toUpperCase() === opponentName.toUpperCase())
+    );
+
+    // 5. Prendre les 5 derniers matchs pour l'historique (par matchday_number)
     const recentMatches: RecentMatch[] = [];
     const lastFiveMatches = opponentMatches
       .sort((a, b) => (b.matchday_number || 0) - (a.matchday_number || 0))
