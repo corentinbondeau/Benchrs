@@ -15,6 +15,7 @@ import {
   ExerciseSchematicView,
 } from "@/components/training/ExerciseSchematic";
 import { PitchField } from "@/components/match/PitchField";
+import { PitchSVG } from "@/components/lineup/PitchSVG";
 import { SetPieceTemplatePicker } from "@/components/match/SetPieceTemplatePicker";
 import { OpponentComparisonCard, type OpponentComparison } from "@/components/match/OpponentComparisonCard";
 import { MatchStatisticsCard } from "@/components/match/MatchStatisticsCard";
@@ -449,28 +450,58 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <Users className="h-4 w-4" />
-              Formation: {formation.name} — {formation.formation_data?.positions?.length ?? 0} joueurs
+              Composition : {formation.name} — {formation.formation_data?.positions?.length ?? 0} joueurs
             </Label>
-            <div className="rounded-lg bg-muted/50 p-3">
-              {(() => {
-                // Convert formation data to player map
-                const playerMap = new Map(players.map((p) => [p.id, p]));
-                const positions = formation.formation_data?.positions ?? [];
-                return positions.length > 0 ? (
-                  <div className="max-w-sm mx-auto">
-                    <PitchField
-                      positions={positions}
-                      players={playerMap}
-                      captainId={formation.formation_data?.captain_id}
-                      showLabels={false}
-                      animationEnabled={false}
-                    />
+            {(() => {
+              const positions = formation.formation_data?.positions ?? [];
+              return positions.length > 0 ? (
+                <div className="relative aspect-[2/3] rounded-lg shadow-lg overflow-hidden bg-green-700">
+                  {/* Affiche les joueurs sur le terrain */}
+                  <div className="absolute inset-0 w-full h-full">
+                    <svg className="w-full h-full" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+                      {positions.map((pos, idx) => {
+                        const player = players.find((p) => p.id === pos.player_id);
+                        const x = (pos.x / 100) * 300;
+                        const y = (pos.y / 100) * 450;
+                        const isCaption = pos.player_id === formation.formation_data?.captain_id;
+                        return (
+                          <g key={idx}>
+                            {/* Circle for player */}
+                            <circle
+                              cx={x}
+                              cy={y}
+                              r="18"
+                              fill="#3b82f6"
+                              stroke={isCaption ? "#fbbf24" : "white"}
+                              strokeWidth="2"
+                            />
+                            {/* Shirt number */}
+                            <text
+                              x={x}
+                              y={y}
+                              textAnchor="middle"
+                              dy="0.3em"
+                              className="text-xs font-bold fill-white"
+                              fontSize="12"
+                            >
+                              {player?.shirt_number ?? "?"}
+                            </text>
+                            {/* Captain badge */}
+                            {isCaption && (
+                              <circle cx={x + 12} cy={y - 12} r="8" fill="#fbbf24" />
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
                   </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">Formation enregistrée mais sans joueurs assignés</p>
-                );
-              })()}
-            </div>
+                  {/* SVG markings (identical to LineupEditor) */}
+                  <PitchSVG />
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">Formation enregistrée mais sans joueurs assignés</p>
+              );
+            })()}
             {!readOnly && (
               <p className="text-xs text-muted-foreground">ℹ️ Modifiez la composition dans l'onglet Feuille de match</p>
             )}
