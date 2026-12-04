@@ -797,7 +797,7 @@ export interface MatchPrep {
   created_at: string;
 }
 
-export type MatchSetPieceType = "free_kick_left" | "free_kick_right" | "corner_left" | "corner_right";
+export type MatchSetPieceType = "free_kick_left" | "free_kick_right" | "corner_left" | "corner_right" | "penalty_kick";
 
 export interface MatchSetPiece {
   id: string;
@@ -805,6 +805,37 @@ export interface MatchSetPiece {
   taker_id: string | null;
   note: string;
   schema: ExerciseSchematic | null;
+}
+
+/** Statistiques d'une équipe au classement */
+export interface TeamStats {
+  rank?: number;
+  points: number;
+  played: number;
+  won?: number;
+  drawn?: number;
+  lost?: number;
+  goals_for: number;
+  goals_against: number;
+}
+
+/** Résultat d'un match récent */
+export interface RecentMatch {
+  date: string;
+  opponent: string;
+  our_score: number;
+  their_score: number;
+  result: "win" | "draw" | "loss";
+}
+
+/** Affichage des statistiques des deux équipes et dynamique */
+export interface MatchStatisticsDisplay {
+  our_team?: TeamStats;
+  opponent?: TeamStats;
+  our_recent_matches?: RecentMatch[];
+  opponent_recent_matches?: RecentMatch[];
+  loading: boolean;
+  error?: string;
 }
 
 export interface Tournament {

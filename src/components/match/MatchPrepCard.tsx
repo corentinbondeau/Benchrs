@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api-client";
 import { fetchTeamActivePlayers } from "@/lib/players";
+import { useMatchStatistics } from "@/hooks/useMatchStatistics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,9 +17,10 @@ import {
 import { PitchField } from "@/components/match/PitchField";
 import { SetPieceTemplatePicker } from "@/components/match/SetPieceTemplatePicker";
 import { OpponentComparisonCard, type OpponentComparison } from "@/components/match/OpponentComparisonCard";
-import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Trophy, Users } from "lucide-react";
+import { MatchStatisticsCard } from "@/components/match/MatchStatisticsCard";
+import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Trophy, Users, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile, Formation } from "@/types";
+import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile, Formation, Event } from "@/types";
 import { type SetPieceTemplate } from "@/lib/set-pieces/templates";
 
 interface MatchPrepCardProps {
@@ -50,6 +52,7 @@ const SET_PIECE_TYPES: { value: MatchSetPieceType; label: string }[] = [
   { value: "free_kick_right", label: "Coup franc — côté droit" },
   { value: "corner_left", label: "Corner — côté gauche" },
   { value: "corner_right", label: "Corner — côté droit" },
+  { value: "penalty_kick", label: "Penalty" },
 ];
 
 function setPieceLabel(type: MatchSetPieceType): string {
@@ -97,6 +100,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
   const [form, setForm] = useState<PrepForm>(EMPTY_PREP);
   const [players, setPlayers] = useState<Profile[]>([]);
   const [formation, setFormation] = useState<Formation | null>(null);
+  const [event, setEvent] = useState<Event | null>(null);
   const [opponent, setOpponent] = useState<OpponentComparison | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -108,6 +112,9 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
     target: "instructions" | string;
     schema: ExerciseSchematic;
   } | null>(null);
+
+  // Charger les statistiques des équipes
+  const { stats: matchStats } = useMatchStatistics(eventId, teamId);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -130,24 +137,25 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         (a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999)
       ),
       formation: (formationRes.data as Formation | null) ?? null,
-      event: eventRes.data,
+      event: (eventRes.data as Event | null) ?? null,
     };
   }, [eventId, teamId]);
 
   useEffect(() => {
     let cancelled = false;
     load()
-      .then(({ prep, players: loadedPlayers, formation: loadedFormation, event }) => {
+      .then(({ prep, players: loadedPlayers, formation: loadedFormation, event: loadedEvent }) => {
         if (cancelled) return;
         setForm(toForm(prep));
         setPlayers(loadedPlayers);
         setFormation(loadedFormation);
+        setEvent(loadedEvent);
 
         // Parse opponent data from event
-        if (event && event.opponent_name) {
+        if (loadedEvent && loadedEvent.opponent) {
           setOpponent({
-            name: event.opponent_name,
-            formation: event.opponent_formation,
+            name: loadedEvent.opponent,
+            formation: loadedEvent.opponent_formation,
           });
         }
 
@@ -345,6 +353,44 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Informations du match */}
+        {event && (
+          <div className="space-y-2 p-3 rounded-lg bg-blue-50 border border-blue-200">
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">ℹ️ Informations du match</p>
+            <div className="grid gap-2 sm:grid-cols-2 text-xs">
+              <div>
+                <p className="text-muted-foreground">Adversaire</p>
+                <p className="font-semibold">
+                  {event.opponent ? event.opponent : <span className="text-amber-600">Non défini</span>}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Date & Heure</p>
+                <p className="font-semibold">
+                  {event.event_date
+                    ? new Date(event.event_date).toLocaleDateString("fr-FR", {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : <span className="text-amber-600">Non défini</span>}
+                </p>
+              </div>
+              <div className="sm:col-span-2">
+                <p className="text-muted-foreground">Lieu</p>
+                <p className="font-semibold">
+                  {event.location ? event.location : <span className="text-amber-600">Non défini</span>}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Statistiques des équipes */}
+        <MatchStatisticsCard stats={matchStats} />
+
         {readOnly && isEmpty(form) && (
           <p className="text-sm text-muted-foreground">
             Le coach n&apos;a pas encore renseigné la préparation de ce match.
