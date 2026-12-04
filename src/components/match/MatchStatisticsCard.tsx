@@ -49,8 +49,20 @@ function TeamStatsBlock({
 }) {
   if (!stats) {
     return (
-      <div className={`space-y-1.5 p-3 rounded-lg ${isOurTeam ? "bg-blue-50" : "bg-red-50"}`}>
-        <p className={`text-xs font-semibold ${isOurTeam ? "text-blue-600" : "text-red-600"}`}>
+      <div
+        className="space-y-1.5 p-3 rounded-lg"
+        style={{
+          backgroundColor: isOurTeam
+            ? "var(--color-royal-light, rgba(30, 64, 175, 0.1))"
+            : "rgba(239, 68, 68, 0.1)",
+        }}
+      >
+        <p
+          className="text-xs font-semibold"
+          style={{
+            color: isOurTeam ? "var(--color-royal, #1E40AF)" : "#dc2626",
+          }}
+        >
           {label}
         </p>
         <p className="text-xs text-muted-foreground">Classement non disponible</p>
@@ -63,9 +75,21 @@ function TeamStatsBlock({
     goalDiff > 0 ? "text-green-600" : goalDiff < 0 ? "text-red-600" : "text-muted-foreground";
 
   return (
-    <div className={`space-y-2 p-3 rounded-lg ${isOurTeam ? "bg-blue-50" : "bg-red-50"}`}>
+    <div
+      className="space-y-2 p-3 rounded-lg"
+      style={{
+        backgroundColor: isOurTeam
+          ? "var(--color-royal-light, rgba(30, 64, 175, 0.1))"
+          : "rgba(239, 68, 68, 0.1)",
+      }}
+    >
       <div>
-        <p className={`text-xs font-semibold ${isOurTeam ? "text-blue-600" : "text-red-600"}`}>
+        <p
+          className="text-xs font-semibold"
+          style={{
+            color: isOurTeam ? "var(--color-royal, #1E40AF)" : "#dc2626",
+          }}
+        >
           {label}
         </p>
         {stats.rank && (

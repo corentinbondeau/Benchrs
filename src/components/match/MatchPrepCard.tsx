@@ -355,8 +355,19 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
       <CardContent className="space-y-4">
         {/* Informations du match */}
         {event && (
-          <div className="space-y-2 p-3 rounded-lg bg-blue-50 border border-blue-200">
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">ℹ️ Informations du match</p>
+          <div
+            className="space-y-2 p-3 rounded-lg border"
+            style={{
+              backgroundColor: "var(--color-royal-light, rgba(30, 64, 175, 0.1))",
+              borderColor: "var(--color-royal, #1E40AF)",
+            }}
+          >
+            <p
+              className="text-xs font-semibold uppercase tracking-wide"
+              style={{ color: "var(--color-royal, #1E40AF)" }}
+            >
+              ℹ️ Informations du match
+            </p>
             <div className="grid gap-2 sm:grid-cols-2 text-xs">
               <div>
                 <p className="text-muted-foreground">Adversaire</p>
