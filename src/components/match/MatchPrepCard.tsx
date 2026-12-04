@@ -450,12 +450,12 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <Users className="h-4 w-4" />
-              Composition : {formation.name} — {formation.formation_data?.positions?.length ?? 0} joueurs
+              Composition : {formation.name}
             </Label>
             {(() => {
               const positions = formation.formation_data?.positions ?? [];
               return positions.length > 0 ? (
-                <div className="relative aspect-[2/3] rounded-lg shadow-lg overflow-hidden bg-green-700">
+                <div className="relative aspect-[2/3] rounded-lg shadow-lg overflow-hidden bg-green-700 max-w-xs mx-auto">
                   {/* Affiche les joueurs sur le terrain */}
                   <div className="absolute inset-0 w-full h-full">
                     <svg className="w-full h-full" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
@@ -464,16 +464,19 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                         const x = (pos.x / 100) * 300;
                         const y = (pos.y / 100) * 450;
                         const isCaption = pos.player_id === formation.formation_data?.captain_id;
+                        const displayName = player
+                          ? `${player.first_name}${player.last_name ? ' ' + player.last_name.charAt(0) : ''}`
+                          : '?';
                         return (
                           <g key={idx}>
                             {/* Circle for player */}
                             <circle
                               cx={x}
                               cy={y}
-                              r="18"
+                              r="14"
                               fill="#3b82f6"
                               stroke={isCaption ? "#fbbf24" : "white"}
-                              strokeWidth="2"
+                              strokeWidth="1.5"
                             />
                             {/* Shirt number */}
                             <text
@@ -481,15 +484,27 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                               y={y}
                               textAnchor="middle"
                               dy="0.3em"
-                              className="text-xs font-bold fill-white"
-                              fontSize="12"
+                              className="font-bold fill-white"
+                              fontSize="10"
                             >
                               {player?.shirt_number ?? "?"}
                             </text>
+                            {/* Player name label below */}
+                            <text
+                              x={x}
+                              y={y + 24}
+                              textAnchor="middle"
+                              className="fill-white"
+                              fontSize="7"
+                            >
+                              {displayName}
+                            </text>
                             {/* Captain badge */}
                             {isCaption && (
-                              <circle cx={x + 12} cy={y - 12} r="8" fill="#fbbf24" />
+                              <circle cx={x + 10} cy={y - 10} r="6" fill="#fbbf24" />
                             )}
+                            {/* Tooltip on hover */}
+                            <title>{`${player?.first_name} ${player?.last_name || ''} (#${player?.shirt_number ?? '?'})`}</title>
                           </g>
                         );
                       })}
