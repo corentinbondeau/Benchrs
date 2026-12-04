@@ -126,15 +126,6 @@ async function getTeamStats(
     const championship = championships[0];
 
     // 2. Chercher tous les matchs du championnat pour notre équipe
-    const { data: matches } = await supabase
-      .from("championship_standings")
-      .select("*")
-      .eq("championship_id", championship.id)
-      .or(
-        `and(home_team.eq.${championshipId},team_id.eq.${teamId}),and(away_team.eq.${championshipId},team_id.eq.${teamId})`
-      );
-
-    // Alternative plus simple : récupérer tous les matchs du championnat et filtrer en JS
     const { data: allMatches } = await supabase
       .from("championship_standings")
       .select("*")
