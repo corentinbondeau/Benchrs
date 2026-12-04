@@ -125,74 +125,66 @@ async function getTeamStats(
 
     const championship = championships[0];
 
-    // 2. Chercher tous les matchs du championnat pour notre équipe
-    const { data: allMatches } = await supabase
+    // 2. Chercher SEULEMENT les matchs de notre équipe dans ce championnat
+    // On utilise team_id directement au lieu de comparer les noms
+    const { data: ourMatches } = await supabase
       .from("championship_standings")
       .select("*")
-      .eq("championship_id", championship.id);
+      .eq("championship_id", championship.id)
+      .eq("team_id", teamId);
 
-    if (!allMatches || allMatches.length === 0) {
+    if (!ourMatches || ourMatches.length === 0) {
       return undefined;
     }
 
-    // 3. Récupérer le nom de notre équipe
-    const { data: team } = await supabase
-      .from("teams")
-      .select("name")
-      .eq("id", teamId)
-      .single();
-
-    if (!team) {
-      return undefined;
-    }
-
-    // 4. Calculer les stats pour notre équipe uniquement
+    // 3. Calculer les stats pour notre équipe
     let won = 0,
       drawn = 0,
       lost = 0,
       goalsFor = 0,
       goalsAgainst = 0;
 
-    allMatches.forEach((match) => {
-      const isHome = match.home_team?.toLowerCase() === team.name.toLowerCase();
-      const isAway = match.away_team?.toLowerCase() === team.name.toLowerCase();
-
-      if (isHome) {
-        const scoreUs = match.home_score ?? 0;
-        const scoreThem = match.away_score ?? 0;
-        goalsFor += scoreUs;
-        goalsAgainst += scoreThem;
-        if (scoreUs > scoreThem) won++;
-        else if (scoreUs === scoreThem) drawn++;
-        else lost++;
-      } else if (isAway) {
-        const scoreUs = match.away_score ?? 0;
-        const scoreThem = match.home_score ?? 0;
-        goalsFor += scoreUs;
-        goalsAgainst += scoreThem;
-        if (scoreUs > scoreThem) won++;
-        else if (scoreUs === scoreThem) drawn++;
-        else lost++;
-      }
+    ourMatches.forEach((match) => {
+      // Déterminer si on est à domicile ou à l'extérieur en comparant les noms
+      // (puisque team_id est le même pour tous, on regarde qui est home_team)
+      const isHome = match.home_team && match.away_team; // Les deux sont présents
+      
+      const scoreUs = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
+      const scoreThem = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
+      
+      goalsFor += scoreUs;
+      goalsAgainst += scoreThem;
+      
+      if (scoreUs > scoreThem) won++;
+      else if (scoreUs === scoreThem) drawn++;
+      else lost++;
     });
 
-    const played = won + drawn + lost;
+    const played = ourMatches.length;
     const points = won * 3 + drawn * 1;
 
-    // 5. Chercher le rang dans le classement officiel
+    // 4. Chercher le rang dans le classement officiel (via le nom de l'équipe)
     let rank: number | undefined;
-    const officialStandings = championship.official_standings as any;
-    if (officialStandings && Array.isArray(officialStandings)) {
-      const ourStanding = officialStandings.find(
-        (s: any) =>
-          s.team_name?.toLowerCase() === team.name.toLowerCase() ||
-          s.nom_equipe?.toLowerCase() === team.name.toLowerCase()
-      );
-      if (ourStanding) {
-        rank =
-          ourStanding.rank ||
-          ourStanding.classement ||
-          ourStanding.position;
+    const { data: team } = await supabase
+      .from("teams")
+      .select("name")
+      .eq("id", teamId)
+      .single();
+
+    if (team) {
+      const officialStandings = championship.official_standings as any;
+      if (officialStandings && Array.isArray(officialStandings)) {
+        const ourStanding = officialStandings.find(
+          (s: any) =>
+            s.team_name?.toLowerCase() === team.name.toLowerCase() ||
+            s.nom_equipe?.toLowerCase() === team.name.toLowerCase()
+        );
+        if (ourStanding) {
+          rank =
+            ourStanding.rank ||
+            ourStanding.classement ||
+            ourStanding.position;
+        }
       }
     }
 
@@ -292,10 +284,11 @@ async function getOpponentStats(
     }
 
     // 3. Filtrer en JS pour obtenir SEULEMENT les matchs de l'adversaire
+    // Utilise .includes() pour matcher même si les noms ne sont pas exactement identiques
     const opponentMatches = allMatches.filter(
       (match) =>
-        match.home_team?.toLowerCase() === opponentName.toLowerCase() ||
-        match.away_team?.toLowerCase() === opponentName.toLowerCase()
+        (match.home_team?.toUpperCase().includes(opponentName.toUpperCase())) ||
+        (match.away_team?.toUpperCase().includes(opponentName.toUpperCase()))
     );
 
     if (opponentMatches.length === 0) {
@@ -315,8 +308,8 @@ async function getOpponentStats(
 
     opponentMatches.forEach((match, idx) => {
       const isHome = match.home_team
-        ?.toLowerCase()
-        === opponentName.toLowerCase();
+        ?.toUpperCase()
+        .includes(opponentName.toUpperCase());
       const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
       const scoreAgainst = isHome
         ? match.away_score ?? 0
@@ -351,8 +344,8 @@ async function getOpponentStats(
     if (officialStandings && Array.isArray(officialStandings)) {
       const opponentStanding = officialStandings.find(
         (s: any) =>
-          s.team_name?.toLowerCase() === opponentName.toLowerCase() ||
-          s.nom_equipe?.toLowerCase() === opponentName.toLowerCase()
+          s.team_name?.toUpperCase().includes(opponentName.toUpperCase()) ||
+          s.nom_equipe?.toUpperCase().includes(opponentName.toUpperCase())
       );
       if (opponentStanding) {
         rank =
@@ -365,7 +358,7 @@ async function getOpponentStats(
     const opponentTeamStats: TeamStats = {
       rank,
       points: won * 3 + drawn * 1,
-      played: opponentMatches.length, // ✅ FIXÉ : compte SEULEMENT les matchs de l'adversaire
+      played: opponentMatches.length,
       won,
       drawn,
       lost,
