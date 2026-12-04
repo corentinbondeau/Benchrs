@@ -126,8 +126,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         .select("*")
         .eq("event_id", eventId)
         .eq("team_id", teamId)
-        .order("created_at", { ascending: false })
-        .limit(1)
+        .eq("is_default", true)
         .maybeSingle(),
       supabase.from("events").select("*").eq("id", eventId).maybeSingle(),
     ]);
