@@ -389,8 +389,9 @@ export default function ChampionshipPage() {
                 {isCoach && (
                   <div className="flex flex-wrap gap-2 mt-4">
                     <FFFImportWizard
-                      championshipId={selected.id}
-                      onSuccess={() => loadChampionships().then((data) => setChampionships(data))}
+                      teamId={teamId!}
+                      onImported={() => loadChampionships().then((data) => setChampionships(data))}
+                      defaultClNo={selected?.dofa_cl_no ?? undefined}
                     />
                   </div>
                 )}
