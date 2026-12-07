@@ -260,11 +260,9 @@ export default function ChampionshipPage() {
               <h2 className="text-lg font-semibold">Mes championnats</h2>
               {isCoach && (
                 <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-                  <DialogTrigger asChild>
-                    <Button size="sm" className="bg-[var(--color-primary-blue)] hover:bg-[var(--color-primary-blue)]/90">
-                      <Plus className="h-4 w-4 mr-1" />
-                      Nouveau championnat
-                    </Button>
+                  <DialogTrigger render={<Button size="sm" className="bg-[var(--color-primary-blue)] hover:bg-[var(--color-primary-blue)]/90" />}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Nouveau championnat
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-md">
                     <DialogHeader>
@@ -357,14 +355,8 @@ export default function ChampionshipPage() {
                     </Badge>
                     {isCoach && (
                       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <DialogTrigger render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10" />}>
+                          <Trash2 className="h-4 w-4" />
                         </DialogTrigger>
                         <DialogContent>
                           <DialogHeader>
