@@ -417,12 +417,10 @@ export default function PouleResultsCard({
                          inputMode="numeric"
                          disabled={busy}
                          value={draft.h}
-                         onChange={(e) => {
-                           updateDraft(m.id, { h: e.target.value });
-                           // Auto-save si les deux scores sont remplis
-                           const newDraft = { ...draft, h: e.target.value };
-                           if (newDraft.h !== "" && draft.a !== "" && !busy) {
-                             setTimeout(() => saveMatch(m), 300);
+                         onChange={(e) => updateDraft(m.id, { h: e.target.value })}
+                         onBlur={() => {
+                           if (draft.h !== "" && draft.a !== "" && !busy) {
+                             saveMatch(m);
                            }
                          }}
                        />
@@ -434,12 +432,10 @@ export default function PouleResultsCard({
                          inputMode="numeric"
                          disabled={busy}
                          value={draft.a}
-                         onChange={(e) => {
-                           updateDraft(m.id, { a: e.target.value });
-                           // Auto-save si les deux scores sont remplis
-                           const newDraft = { ...draft, a: e.target.value };
-                           if (draft.h !== "" && newDraft.a !== "" && !busy) {
-                             setTimeout(() => saveMatch(m), 300);
+                         onChange={(e) => updateDraft(m.id, { a: e.target.value })}
+                         onBlur={() => {
+                           if (draft.h !== "" && draft.a !== "" && !busy) {
+                             saveMatch(m);
                            }
                          }}
                        />
@@ -714,12 +710,10 @@ export default function PouleResultsCard({
                                   inputMode="numeric"
                                   disabled={busy}
                                   value={draft.h}
-                                  onChange={(e) => {
-                                    updateDraft(m.id, { h: e.target.value });
-                                    // Auto-save si les deux scores sont remplis
-                                    const newDraft = { ...draft, h: e.target.value };
-                                    if (newDraft.h !== "" && draft.a !== "" && !busy) {
-                                      setTimeout(() => saveMatch(m), 300);
+                                  onChange={(e) => updateDraft(m.id, { h: e.target.value })}
+                                  onBlur={() => {
+                                    if (draft.h !== "" && draft.a !== "" && !busy) {
+                                      saveMatch(m);
                                     }
                                   }}
                                 />
@@ -731,12 +725,10 @@ export default function PouleResultsCard({
                                   inputMode="numeric"
                                   disabled={busy}
                                   value={draft.a}
-                                  onChange={(e) => {
-                                    updateDraft(m.id, { a: e.target.value });
-                                    // Auto-save si les deux scores sont remplis
-                                    const newDraft = { ...draft, a: e.target.value };
-                                    if (draft.h !== "" && newDraft.a !== "" && !busy) {
-                                      setTimeout(() => saveMatch(m), 300);
+                                  onChange={(e) => updateDraft(m.id, { a: e.target.value })}
+                                  onBlur={() => {
+                                    if (draft.h !== "" && draft.a !== "" && !busy) {
+                                      saveMatch(m);
                                     }
                                   }}
                                 />
