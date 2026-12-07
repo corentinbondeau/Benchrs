@@ -119,9 +119,14 @@ export function TerrainImpraticable({
         })
         .select("id")
         .single();
-      if (error) throw error;
+       if (error) throw error;
 
-      const recipients = await fetchTeamRecipientIds(teamId);
+       // Réinitialiser le sondage du nouvel événement (devrait être vierge mais soyons sûr)
+       await authFetch(`/api/events/${newEvent.id}/reset-poll`, {
+         method: "POST",
+       });
+
+       const recipients = await fetchTeamRecipientIds(teamId);
       await authFetch("/api/notifications/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
