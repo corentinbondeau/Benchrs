@@ -123,19 +123,47 @@ export function TerrainImpraticable({
 
        const recipients = await fetchTeamRecipientIds(teamId);
        console.log("[report] Recipients for convocation:", recipients);
-      await authFetch("/api/notifications/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_ids: recipients,
-          title: `${event.type === "match" ? "Match" : "Entraînement"} reporté`,
-          body: `Le match est reporté au ${dateTime.toLocaleDateString("fr-FR")} à ${dateTime.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}. Merci de confirmer votre présence.`,
-          type: "convocation",
-          reference_id: newEvent.id,
-          team_id: teamId,
-          url,
-        }),
-      });
+
+       // Fallback: si aucun recipient (équipe sans joueurs ?), créer les attendances directement
+       if (recipients.length === 0) {
+         console.warn("[report] No recipients found, trying direct attendance creation");
+         const supabase = createClient();
+         const { data: players } = await supabase
+           .from("team_members")
+           .select("user_id")
+           .eq("team_id", teamId)
+           .eq("role", "player");
+         const playerIds = (players || []).map((p) => (p as { user_id: string }).user_id);
+         if (playerIds.length > 0) {
+           console.log("[report] Creating attendances for players:", playerIds);
+           await authFetch(`/api/events/${newEvent.id}/reset-poll`, {
+             method: "POST",
+           });
+           await supabase.from("attendances").insert(
+             playerIds.map((uid) => ({
+               event_id: newEvent.id,
+               user_id: uid,
+               status: "pending",
+               team_id: teamId,
+             }))
+           );
+         }
+       } else {
+         // Envoi normal de la convocation (qui déclenche ensureAttendanceRows côté serveur)
+         await authFetch("/api/notifications/send", {
+           method: "POST",
+           headers: { "Content-Type": "application/json" },
+           body: JSON.stringify({
+             user_ids: recipients,
+             title: `${event.type === "match" ? "Match" : "Entraînement"} reporté`,
+             body: `Le match est reporté au ${dateTime.toLocaleDateString("fr-FR")} à ${dateTime.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}. Merci de confirmer votre présence.`,
+             type: "convocation",
+             reference_id: newEvent.id,
+             team_id: teamId,
+             url,
+           }),
+         });
+       }
       toast.success("Nouvelle date créée et familles convoquées");
       setOpen(false);
       setTimeout(() => window.location.reload(), 800);
