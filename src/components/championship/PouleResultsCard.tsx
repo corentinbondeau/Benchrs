@@ -24,7 +24,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDofaKickoff } from "@/lib/dofa/format";
 import { toast } from "sonner";
-import { Plus, Loader2, Check, Trash2, CalendarDays, Flag } from "lucide-react";
+import { Plus, Loader2, Check, Trash2, CalendarDays, Flag, RotateCcw } from "lucide-react";
 import type { DofaJournee } from "@/lib/dofa/poule-journees";
 
 export interface PoolTeam {
@@ -233,6 +233,37 @@ export default function PouleResultsCard({
     }
   }
 
+  async function clearScore(m: PouleMatch) {
+    // Effacer les scores ET le forfait sans supprimer le match
+    setBusyId(m.id);
+    try {
+      const res = await authFetch("/api/championships/standings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: m.id,
+          championship_id: championshipId,
+          home_score: null,
+          away_score: null,
+          home_is_forfeit: false,
+          away_is_forfeit: false,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Erreur lors de l'effacement du score.");
+        return;
+      }
+      clearDraft(m.id);
+      toast.success("Score effacé.");
+      await onChanged();
+    } catch {
+      toast.error("Impossible de contacter le serveur. Réessayez.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function removeMatch(m: PouleMatch) {
     if (!window.confirm(`Supprimer le match ${m.home_team} - ${m.away_team} ?`)) return;
     setBusyId(m.id);
@@ -415,14 +446,14 @@ export default function PouleResultsCard({
           <div className="flex-1 min-w-0 leading-tight">
             <div className="flex items-center gap-2 font-medium">
               <span className="truncate">{m.home_team}</span>
-              {m.from_agenda && m.home_score != null && m.away_score != null ? (
+              {m.from_agenda && m.home_score != null && m.away_score != null && !isCoach ? (
                 <>
                   <span className="font-semibold whitespace-nowrap">{m.home_score}</span>
                   <span className="text-muted-foreground">-</span>
                   <span className="font-semibold whitespace-nowrap">{m.away_score}</span>
                   <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
                 </>
-               ) : isCoach ? (
+                ) : isCoach ? (
                  <div className="flex items-center gap-1.5">
                    {draft.forfeit !== "none" ? (
                      <>
@@ -507,6 +538,18 @@ export default function PouleResultsCard({
                   </SelectItem>
                 </SelectContent>
               </Select>
+              {(m.home_score != null || m.away_score != null || draft.forfeit !== "none") && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title="Effacer le score"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => clearScore(m)}
+                  disabled={busy}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </Button>
+              )}
               {m.source === "manual" && (
                 <Button
                   variant="ghost"
@@ -707,7 +750,7 @@ export default function PouleResultsCard({
                     <div className="flex-1 min-w-0 leading-tight">
                       <div className="flex items-center gap-2 font-medium">
                         <span className="truncate">{m.home_team}</span>
-                        {m.from_agenda && m.home_score != null && m.away_score != null ? (
+                        {m.from_agenda && m.home_score != null && m.away_score != null && !isCoach ? (
                           <>
                             <span className="font-semibold whitespace-nowrap">{m.home_score}</span>
                             <span className="text-muted-foreground">-</span>
@@ -799,6 +842,18 @@ export default function PouleResultsCard({
                             </SelectItem>
                           </SelectContent>
                         </Select>
+                        {(m.home_score != null || m.away_score != null || draft.forfeit !== "none") && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            title="Effacer le score"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() => clearScore(m)}
+                            disabled={busy}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         {m.source === "manual" && (
                           <Button
                             variant="ghost"
