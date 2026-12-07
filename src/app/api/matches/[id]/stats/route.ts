@@ -397,10 +397,21 @@ async function getOpponentStats(
 
         console.log("[stats] Standings computed for opponent:", standings.map(s => ({ name: s.shortName, played: s.played, points: s.points })));
 
-        // Chercher l'adversaire dans le classement avec comparaison fuzzy
-        const opponentStanding = standings.find(
-          (s) => s.shortName.toUpperCase().includes(opponentName.toUpperCase())
+        // Chercher l'adversaire avec matching strict
+        // 1. D'abord exact (===)
+        let opponentStanding = standings.find(
+          (s) => s.shortName.toUpperCase() === opponentName.toUpperCase()
         );
+
+        // 2. Si pas trouvé, essayer avec includes (mais moins idéal)
+        if (!opponentStanding) {
+          opponentStanding = standings.find(
+            (s) => s.shortName.toUpperCase().includes(opponentName.toUpperCase())
+          );
+          if (opponentStanding) {
+            console.log("[stats] Found opponent with fuzzy match (includes):", opponentStanding.shortName);
+          }
+        }
 
         if (opponentStanding) {
           console.log("[stats] Found opponent in DOFA standings:", opponentStanding);
@@ -414,6 +425,8 @@ async function getOpponentStats(
             goals_for: opponentStanding.goalsFor,
             goals_against: opponentStanding.goalsAgainst,
           };
+        } else {
+          console.log("[stats] Opponent not found in DOFA standings. Looking for:", opponentName, "Available teams:", standings.map(s => s.shortName));
         }
       } catch (dofa_error) {
         console.warn("[stats] Error fetching DOFA standings for opponent:", dofa_error);
