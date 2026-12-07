@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { authFetch } from "@/lib/api-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -115,6 +115,28 @@ export default function PouleResultsCard({
   const [addMatchday, setAddMatchday] = useState("");
   const [addSaving, setAddSaving] = useState(false);
 
+  // Track pour détecter les changements de forfait (pour auto-save)
+  const prevForfeitRef = useRef<Record<string, "none" | "home" | "away">>({});
+
+  // Détecte les changements de forfait et déclenche l'enregistrement
+  useEffect(() => {
+    // Parcourir tous les matchs et voir si le forfait a changé
+    matches.forEach((m) => {
+      const draft = draftOf(m);
+      const prevForfeit = prevForfeitRef.current[m.id] ?? "none";
+      
+      if (draft.forfeit !== "none" && draft.forfeit !== prevForfeit) {
+        // Forfait a changé → enregistrer
+        console.log(`[useEffect] Forfait changé pour ${m.id}: ${prevForfeit} → ${draft.forfeit}`);
+        saveMatch(m);
+        prevForfeitRef.current[m.id] = draft.forfeit;
+      } else if (draft.forfeit === "none") {
+        // Réinitialiser le tracking
+        prevForfeitRef.current[m.id] = "none";
+      }
+    });
+  }, [drafts, matches]);
+
   const draftOf = (m: PouleMatch): ScoreDraft =>
     drafts[m.id] ?? {
       h: m.home_score != null ? String(m.home_score) : "",
@@ -155,6 +177,7 @@ export default function PouleResultsCard({
 
   async function saveMatch(m: PouleMatch) {
     const draft = draftOf(m);
+    console.log(`[saveMatch] id=${m.id}, forfeit=${draft.forfeit}, h=${draft.h}, a=${draft.a}`);
     const homeScore = parseScore(draft, "h");
     const awayScore = parseScore(draft, "a");
 
@@ -176,6 +199,7 @@ export default function PouleResultsCard({
       finalHomeScore = homeScore;
       finalAwayScore = awayScore;
     } else {
+      console.log(`[saveMatch ERROR] Pas assez d'infos: forfeit=${draft.forfeit}, homeScore=${homeScore}, awayScore=${awayScore}`);
       toast.error("Saisissez deux scores entiers.");
       return;
     }
@@ -468,8 +492,7 @@ export default function PouleResultsCard({
             <div className="flex items-center gap-1.5 shrink-0">
               <Select value={draft.forfeit} onValueChange={(v) => {
                 updateDraft(m.id, { forfeit: v as "none" | "home" | "away" });
-                // Auto-save forfait
-                setTimeout(() => saveMatch(m), 300);
+                // Auto-save sera déclenché par le useEffect qui détecte les changements de forfait
               }} disabled={busy}>
                 <SelectTrigger className="w-20 h-7 text-xs p-0.5">
                   <SelectValue placeholder="Normal" />
@@ -761,8 +784,7 @@ export default function PouleResultsCard({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Select value={draft.forfeit} onValueChange={(v) => {
                           updateDraft(m.id, { forfeit: v as "none" | "home" | "away" });
-                          // Auto-save forfait
-                          setTimeout(() => saveMatch(m), 300);
+                          // Auto-save sera déclenché par le useEffect qui détecte les changements de forfait
                         }} disabled={busy}>
                           <SelectTrigger className="w-20 h-7 text-xs p-0.5">
                             <SelectValue placeholder="Normal" />
