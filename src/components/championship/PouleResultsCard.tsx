@@ -371,40 +371,63 @@ export default function PouleResultsCard({
             {fmtKickoff(m.kickoff) && <div>{fmtKickoff(m.kickoff)}</div>}
           </div>
           <div className="flex-1 min-w-0 leading-tight">
-            <p className="truncate font-medium">{m.home_team}</p>
-            <p className="truncate text-muted-foreground">{m.away_team}</p>
-          </div>
-          {m.from_agenda && m.home_score != null && m.away_score != null ? (
-            <div
-              className="text-right font-semibold whitespace-nowrap shrink-0 flex items-center gap-1"
-              title="Saisi sur la page Match"
-            >
-              {`${m.home_score} - ${m.away_score}`}
-              <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+            <div className="flex items-center gap-2 font-medium">
+              <span className="truncate">{m.home_team}</span>
+              {m.from_agenda && m.home_score != null && m.away_score != null ? (
+                <>
+                  <span className="font-semibold whitespace-nowrap">{m.home_score}</span>
+                  <span className="text-muted-foreground">-</span>
+                  <span className="font-semibold whitespace-nowrap">{m.away_score}</span>
+                  <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+                </>
+              ) : isCoach ? (
+                <>
+                  <Input
+                    className="w-10 h-7 text-center text-sm p-0"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    disabled={draft.np || busy}
+                    value={draft.h}
+                    onChange={(e) => updateDraft(m.id, { h: e.target.value })}
+                  />
+                  <span className="text-muted-foreground">-</span>
+                  <Input
+                    className="w-10 h-7 text-center text-sm p-0"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    disabled={draft.np || busy}
+                    value={draft.a}
+                    onChange={(e) => updateDraft(m.id, { a: e.target.value })}
+                  />
+                </>
+              ) : (
+                <>
+                  {m.home_score != null && m.away_score != null ? (
+                    <>
+                      <span className="font-semibold whitespace-nowrap">{m.home_score}</span>
+                      <span className="text-muted-foreground">-</span>
+                      <span className="font-semibold whitespace-nowrap">{m.away_score}</span>
+                    </>
+                  ) : (
+                    <Badge variant="outline" className="text-xs">
+                      {m.postponed
+                        ? "Reporté"
+                        : m.home_is_forfeit || m.away_is_forfeit
+                          ? "Forfait"
+                          : "Non joué"}
+                    </Badge>
+                  )}
+                </>
+              )}
+              <span className="truncate text-muted-foreground">{m.away_team}</span>
             </div>
-          ) : isCoach ? (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Input
-                className="w-11 h-8 text-center"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                disabled={draft.np || busy}
-                value={draft.h}
-                onChange={(e) => updateDraft(m.id, { h: e.target.value })}
-              />
-              <span className="text-muted-foreground">-</span>
-              <Input
-                className="w-11 h-8 text-center"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                disabled={draft.np || busy}
-                value={draft.a}
-                onChange={(e) => updateDraft(m.id, { a: e.target.value })}
-              />
+          </div>
+          {isCoach && (
+            <div className="flex items-center gap-1 shrink-0">
               <div
-                className="flex items-center gap-1 pl-1 cursor-pointer"
+                className="flex items-center gap-1 cursor-pointer"
                 title="Match non joué"
                 onClick={() => updateDraft(m.id, { np: !draft.np })}
               >
@@ -434,20 +457,6 @@ export default function PouleResultsCard({
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
-              )}
-            </div>
-          ) : (
-            <div className="text-right font-semibold whitespace-nowrap shrink-0">
-              {m.home_score != null && m.away_score != null ? (
-                `${m.home_score} - ${m.away_score}`
-              ) : (
-                <Badge variant="outline">
-                  {m.postponed
-                    ? "Reporté"
-                    : m.home_is_forfeit || m.away_is_forfeit
-                      ? "Forfait"
-                      : "Non joué"}
-                </Badge>
               )}
             </div>
           )}
@@ -635,40 +644,63 @@ export default function PouleResultsCard({
                       {fmtKickoff(m.kickoff) && <div>{fmtKickoff(m.kickoff)}</div>}
                     </div>
                     <div className="flex-1 min-w-0 leading-tight">
-                      <p className="truncate font-medium">{m.home_team}</p>
-                      <p className="truncate text-muted-foreground">{m.away_team}</p>
-                    </div>
-                    {m.from_agenda && m.home_score != null && m.away_score != null ? (
-                      <div
-                        className="text-right font-semibold whitespace-nowrap shrink-0 flex items-center gap-1"
-                        title="Saisi sur la page Match"
-                      >
-                        {`${m.home_score} - ${m.away_score}`}
-                        <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+                      <div className="flex items-center gap-2 font-medium">
+                        <span className="truncate">{m.home_team}</span>
+                        {m.from_agenda && m.home_score != null && m.away_score != null ? (
+                          <>
+                            <span className="font-semibold whitespace-nowrap">{m.home_score}</span>
+                            <span className="text-muted-foreground">-</span>
+                            <span className="font-semibold whitespace-nowrap">{m.away_score}</span>
+                            <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+                          </>
+                        ) : isCoach ? (
+                          <>
+                            <Input
+                              className="w-10 h-7 text-center text-sm p-0"
+                              type="number"
+                              min={0}
+                              inputMode="numeric"
+                              disabled={draft.np || busy}
+                              value={draft.h}
+                              onChange={(e) => updateDraft(m.id, { h: e.target.value })}
+                            />
+                            <span className="text-muted-foreground">-</span>
+                            <Input
+                              className="w-10 h-7 text-center text-sm p-0"
+                              type="number"
+                              min={0}
+                              inputMode="numeric"
+                              disabled={draft.np || busy}
+                              value={draft.a}
+                              onChange={(e) => updateDraft(m.id, { a: e.target.value })}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            {m.home_score != null && m.away_score != null ? (
+                              <>
+                                <span className="font-semibold whitespace-nowrap">{m.home_score}</span>
+                                <span className="text-muted-foreground">-</span>
+                                <span className="font-semibold whitespace-nowrap">{m.away_score}</span>
+                              </>
+                            ) : (
+                              <Badge variant="outline" className="text-xs">
+                                {m.postponed
+                                  ? "Reporté"
+                                  : m.home_is_forfeit || m.away_is_forfeit
+                                    ? "Forfait"
+                                    : "Non joué"}
+                              </Badge>
+                            )}
+                          </>
+                        )}
+                        <span className="truncate text-muted-foreground">{m.away_team}</span>
                       </div>
-                    ) : isCoach ? (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <Input
-                          className="w-11 h-8 text-center"
-                          type="number"
-                          min={0}
-                          inputMode="numeric"
-                          disabled={draft.np || busy}
-                          value={draft.h}
-                          onChange={(e) => updateDraft(m.id, { h: e.target.value })}
-                        />
-                        <span className="text-muted-foreground">-</span>
-                        <Input
-                          className="w-11 h-8 text-center"
-                          type="number"
-                          min={0}
-                          inputMode="numeric"
-                          disabled={draft.np || busy}
-                          value={draft.a}
-                          onChange={(e) => updateDraft(m.id, { a: e.target.value })}
-                        />
+                    </div>
+                    {isCoach && (
+                      <div className="flex items-center gap-1 shrink-0">
                         <div
-                          className="flex items-center gap-1 pl-1 cursor-pointer"
+                          className="flex items-center gap-1 cursor-pointer"
                           title="Match non joué"
                           onClick={() => updateDraft(m.id, { np: !draft.np })}
                         >
@@ -698,20 +730,6 @@ export default function PouleResultsCard({
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="text-right font-semibold whitespace-nowrap shrink-0">
-                        {m.home_score != null && m.away_score != null ? (
-                          `${m.home_score} - ${m.away_score}`
-                        ) : (
-                          <Badge variant="outline">
-                            {m.postponed
-                              ? "Reporté"
-                              : m.home_is_forfeit || m.away_is_forfeit
-                                ? "Forfait"
-                                : "Non joué"}
-                          </Badge>
                         )}
                       </div>
                     )}
