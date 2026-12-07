@@ -508,17 +508,18 @@ export default function ChampionshipPage() {
               </Card>
 
               {/* Résultats */}
-              championshipId={selected.id}
-              teams={selected.teams.map((t) => ({
-                cl_no: t.cl_no ?? 0,
-                number: t.number ?? 0,
-                team_name: t.team_name,
-              }))}
-              matches={selected.matches ?? []}
-              journees={selected.journees ?? []}
-              isCoach={isCoach}
-              onChanged={() => loadChampionships().then((data) => setChampionships(data))}
-            />
+              <PouleResultsCard
+                championshipId={selected.id}
+                teams={selected.teams.map((t) => ({
+                  cl_no: t.cl_no ?? 0,
+                  number: t.number ?? 0,
+                  team_name: t.team_name,
+                }))}
+                matches={selected.matches ?? []}
+                journees={selected.journees ?? []}
+                isCoach={isCoach}
+                onChanged={() => loadChampionships().then((data) => setChampionships(data))}
+              />
             </>
           )}
         </>
