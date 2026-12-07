@@ -254,173 +254,260 @@ export default function ChampionshipPage() {
         </Card>
       ) : (
         <>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {championships.map((c) => (
-              <Button
-                key={c.id}
-                variant={c.id === selectedId ? "secondary" : "outline"}
-                size="sm"
-                onClick={() => setSelectedId(c.id)}
-                className="shrink-0"
-              >
-                {c.name}
-                <Badge variant="outline" className="ml-2 text-xs">
-                  {c.season}
-                </Badge>
-              </Button>
-            ))}
+          {/* Sélecteur de championnats */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <h2 className="text-lg font-semibold">Mes championnats</h2>
+              {isCoach && (
+                <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+                  <DialogTrigger asChild>
+                    <Button size="sm" className="bg-[var(--color-primary-blue)] hover:bg-[var(--color-primary-blue)]/90">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Nouveau championnat
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Créer un championnat</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Nom du championnat</Label>
+                        <Input
+                          id="name"
+                          type="text"
+                          placeholder="Ex: Division 2"
+                          value={createName}
+                          onChange={(e) => setCreateName(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="season">Saison</Label>
+                        <Input
+                          id="season"
+                          type="text"
+                          value={createSeason}
+                          onChange={(e) => setCreateSeason(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="level">Niveau (optionnel)</Label>
+                        <Input
+                          id="level"
+                          type="text"
+                          placeholder="Ex: U18"
+                          value={createLevel}
+                          onChange={(e) => setCreateLevel(e.target.value)}
+                        />
+                      </div>
+                      <Button
+                        onClick={handleCreateChampionship}
+                        disabled={creating}
+                        className="w-full bg-[var(--color-primary-blue)] hover:bg-[var(--color-primary-blue)]/90"
+                      >
+                        {creating ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Création...
+                          </>
+                        ) : (
+                          "Créer"
+                        )}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {championships.map((c) => (
+                <Button
+                  key={c.id}
+                  variant={c.id === selectedId ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedId(c.id)}
+                  className="shrink-0"
+                >
+                  {c.name}
+                  <Badge variant="outline" className="ml-2 text-xs">
+                    {c.season}
+                  </Badge>
+                </Button>
+              ))}
+            </div>
           </div>
 
+          {/* Contenu du championnat sélectionné */}
           {selected && (
             <>
-            <Card>
-              <CardHeader>
-                <div className="flex items-start justify-between gap-4">
-                  <CardTitle className="text-base flex items-center gap-2 flex-wrap">
-                    <Medal className="h-4 w-4" />
-                    Classement — {selected.name}
-                    {sortedTeams.length > 0 && (
-                      selected.standings_source === "official" ? (
-                        <Badge
-                          variant="outline"
-                          className="ml-auto text-xs border-green-400 text-green-800 dark:border-green-600 dark:text-green-200"
-                        >
-                          Classement officiel
-                        </Badge>
-                      ) : selected.standings_coverage === "partial" ? (
-                        <Badge
-                          variant="outline"
-                          className="ml-auto text-xs border-amber-400 text-amber-800 dark:text-amber-200"
-                        >
-                          Classement partiel
-                        </Badge>
-                      ) : (
-                        <Badge
-                          variant="outline"
-                          className="ml-auto text-xs"
-                          title="Le classement officiel FFF n'est pas encore accessible (service bloqué côté FFF) : ce classement est calculé à partir des résultats saisis."
-                        >
-                          Classement calculé
-                        </Badge>
-                      )
-                    )}
-                    {isCoach && selected.dofa_cp_no == null && (
-                      <Badge variant="outline" className="text-xs">
-                        Poule FFF non configurée
-                      </Badge>
-                    )}
-                    {isCoach && selected.dofa_cp_no != null && selected.dofa_cl_no == null && (
-                      <Badge
-                        variant="outline"
-                        className="text-xs border-amber-400 text-amber-800 dark:text-amber-200"
-                        title="L'agenda ne peut pas être alimenté automatiquement tant que vous n'avez pas choisi votre équipe."
-                      >
-                        Équipe non choisie — agenda non alimenté
-                      </Badge>
-                    )}
-                  </CardTitle>
-                  {isCoach && (
-                    <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                      <DialogTrigger>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Supprimer le championnat</DialogTitle>
-                        </DialogHeader>
-                        <p className="text-sm text-muted-foreground">
-                          Êtes-vous sûr de vouloir supprimer le championnat <strong>{selected.name}</strong> ?
-                        </p>
-                        <p className="text-sm text-destructive">
-                          Cette action supprimera également tous les matchs et résultats associés. Cette action est irréversible.
-                        </p>
-                        <div className="flex justify-end gap-2 mt-6">
-                          <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
-                            Annuler
-                          </Button>
+              {/* En-tête du championnat */}
+              <div className="mb-6">
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <div className="flex items-center gap-3">
+                    <Trophy className="h-6 w-6 text-amber-600" />
+                    <div>
+                      <h1 className="text-2xl font-bold">{selected.name}</h1>
+                      <p className="text-sm text-muted-foreground">
+                        {selected.level ? `Niveau : ${selected.level}` : "Championnat"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Badge variant="outline" className="text-sm">
+                      {selected.season}
+                    </Badge>
+                    {isCoach && (
+                      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                        <DialogTrigger asChild>
                           <Button
-                            variant="destructive"
-                            onClick={() => handleDeleteChampionship(selected.id)}
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
-                            Supprimer
+                            <Trash2 className="h-4 w-4" />
                           </Button>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                {sortedTeams.length === 0 ? (
-                  <p className="text-muted-foreground text-sm text-center py-6">
-                    Aucune équipe dans le classement
-                  </p>
-                ) : (
-                  <>
-                    {selected.standings_coverage === "partial" && (
-                      <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30 p-4 mb-4">
-                        <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-                        <div className="text-sm">
-                          <p className="font-medium text-amber-800 dark:text-amber-200">
-                            Classement incomplet
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Supprimer le championnat</DialogTitle>
+                          </DialogHeader>
+                          <p className="text-sm text-muted-foreground">
+                            Êtes-vous sûr de vouloir supprimer le championnat <strong>{selected.name}</strong> ?
                           </p>
-                          <p className="text-amber-700 dark:text-amber-300 mt-1">
-                            Seuls les matchs de votre équipe sont en base. Ce classement est indicatif
-                            uniquement — les totaux des autres équipes sont partiels. Pour un classement
-                            fiable, importez tous les matchs de la poule via « Importer depuis la FFF ».
+                          <p className="text-sm text-destructive">
+                            Cette action supprimera également tous les matchs et résultats associés. Cette action est irréversible.
                           </p>
-                        </div>
-                      </div>
+                          <div className="flex justify-end gap-2 mt-6">
+                            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+                              Annuler
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              onClick={() => handleDeleteChampionship(selected.id)}
+                            >
+                              Supprimer
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
                     )}
-                    <div className={`rounded-lg border overflow-x-auto${selected.standings_coverage === "partial" ? " opacity-60" : ""}`}>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                {isCoach && (
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    <FFFImportWizard
+                      championshipId={selected.id}
+                      onSuccess={() => loadChampionships().then((data) => setChampionships(data))}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Classement */}
+              <Card className="mb-6">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Medal className="h-5 w-5 text-amber-600" />
+                      Classement
+                    </CardTitle>
+                    <div className="flex gap-2">
+                      {selected.standings_source === "official" && (
+                        <Badge className="text-xs bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200">
+                          Officiel FFF
+                        </Badge>
+                      )}
+                      {selected.standings_coverage === "partial" && (
+                        <Badge className="text-xs bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                          Partiel
+                        </Badge>
+                      )}
+                      {selected.standings_source !== "official" && selected.standings_coverage !== "partial" && (
+                        <Badge className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                          Calculé
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {selected.standings_coverage === "partial" && (
+                    <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30 p-4 mb-4">
+                      <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                      <div className="text-sm">
+                        <p className="font-medium text-amber-800 dark:text-amber-200">Classement incomplet</p>
+                        <p className="text-amber-700 dark:text-amber-300 mt-1">
+                          Importez tous les matchs de la poule pour un classement fiable.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {sortedTeams.length === 0 ? (
+                    <p className="text-muted-foreground text-sm text-center py-6">
+                      Aucune équipe dans le classement
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
                       <table className="w-full text-sm">
-                        <thead className="bg-muted/50">
-                          <tr>
-                            <th className="p-2 text-left whitespace-nowrap">#</th>
-                            <th className="p-2 text-left min-w-[120px]">Équipe</th>
-                            <th className="p-2 text-center whitespace-nowrap">J</th>
-                            <th className="p-2 text-center whitespace-nowrap">V</th>
-                            <th className="p-2 text-center whitespace-nowrap">N</th>
-                            <th className="p-2 text-center whitespace-nowrap">D</th>
-                            <th className="p-2 text-center whitespace-nowrap">BP</th>
-                            <th className="p-2 text-center whitespace-nowrap">BC</th>
-                            <th className="p-2 text-center font-bold whitespace-nowrap">Pts</th>
+                        <thead>
+                          <tr className="border-b bg-muted/50">
+                            <th className="p-3 text-left font-semibold text-xs">#</th>
+                            <th className="p-3 text-left font-semibold text-xs">Équipe</th>
+                            <th className="p-3 text-center font-semibold text-xs">J</th>
+                            <th className="p-3 text-center font-semibold text-xs">V</th>
+                            <th className="p-3 text-center font-semibold text-xs">N</th>
+                            <th className="p-3 text-center font-semibold text-xs">D</th>
+                            <th className="p-3 text-center font-semibold text-xs">BP</th>
+                            <th className="p-3 text-center font-semibold text-xs">BC</th>
+                            <th className="p-3 text-center font-semibold text-xs text-amber-700 dark:text-amber-400">Pts</th>
                           </tr>
                         </thead>
-                        <tbody>
-                          {sortedTeams.map((team, idx) => (
-                            <tr
-                              key={team.id}
-                              className={`border-t ${
-                                idx === 0 ? "bg-amber-50 dark:bg-amber-950/20" : ""
-                              }`}
-                            >
-                              <td className="p-2">{idx + 1}</td>
-                              <td className="p-2 font-medium">{team.team_name}</td>
-                              <td className="p-2 text-center">{team.played}</td>
-                              <td className="p-2 text-center">{team.won}</td>
-                              <td className="p-2 text-center">{team.drawn}</td>
-                              <td className="p-2 text-center">{team.lost}</td>
-                              <td className="p-2 text-center">{team.goals_for}</td>
-                              <td className="p-2 text-center">{team.goals_against}</td>
-                              <td className="p-2 text-center font-bold">{team.points}</td>
-                            </tr>
-                          ))}
+                        <tbody className="divide-y">
+                          {sortedTeams.map((team, idx) => {
+                            const isFirstPlace = idx === 0;
+                            const goalDiff = team.goals_for - team.goals_against;
+                            return (
+                              <tr
+                                key={team.id}
+                                className={`hover:bg-muted/50 transition-colors ${
+                                  isFirstPlace ? "bg-amber-50/40 dark:bg-amber-950/20 font-medium" : ""
+                                }`}
+                              >
+                                <td className="p-3 text-left">
+                                  {isFirstPlace ? (
+                                    <span className="inline-flex items-center justify-center w-6 h-6 bg-amber-600 text-white rounded-full text-xs font-bold">
+                                      {idx + 1}
+                                    </span>
+                                  ) : (
+                                    <span className="text-muted-foreground">{idx + 1}</span>
+                                  )}
+                                </td>
+                                <td className="p-3 text-left truncate">{team.team_name}</td>
+                                <td className="p-3 text-center text-muted-foreground">{team.played}</td>
+                                <td className="p-3 text-center text-green-700 dark:text-green-400 font-medium">
+                                  {team.won}
+                                </td>
+                                <td className="p-3 text-center text-blue-700 dark:text-blue-400">{team.drawn}</td>
+                                <td className="p-3 text-center text-red-700 dark:text-red-400">{team.lost}</td>
+                                <td className="p-3 text-center text-muted-foreground">{team.goals_for}</td>
+                                <td className="p-3 text-center text-muted-foreground">{team.goals_against}</td>
+                                <td className={`p-3 text-center font-bold ${
+                                  isFirstPlace ? "text-amber-700 dark:text-amber-400 text-lg" : ""
+                                }`}>
+                                  {team.points}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
 
-            <PouleResultsCard
+              {/* Résultats */}
               championshipId={selected.id}
               teams={selected.teams.map((t) => ({
                 cl_no: t.cl_no ?? 0,
