@@ -474,7 +474,7 @@ export default function PouleResultsCard({
                 updateDraft(m.id, { forfeit: v as "none" | "home" | "away" });
                 // Auto-save forfait
                 setTimeout(() => saveMatch(m), 300);
-              }}>
+              }} disabled={busy}>
                 <SelectTrigger className="w-20 h-7 text-xs p-0.5">
                   <SelectValue placeholder="Normal" />
                 </SelectTrigger>
@@ -771,7 +771,7 @@ export default function PouleResultsCard({
                           updateDraft(m.id, { forfeit: v as "none" | "home" | "away" });
                           // Auto-save forfait
                           setTimeout(() => saveMatch(m), 300);
-                        }}>
+                        }} disabled={busy}>
                           <SelectTrigger className="w-20 h-7 text-xs p-0.5">
                             <SelectValue placeholder="Normal" />
                           </SelectTrigger>

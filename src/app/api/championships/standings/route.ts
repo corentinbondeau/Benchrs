@@ -208,15 +208,24 @@ export async function PATCH(req: Request) {
     return clientError("Match introuvable.", 404);
   }
 
+  // Validation des flags forfait (doivent être des booléens si fournis)
+  const homeIsForfeit = typeof body.home_is_forfeit === "boolean" ? body.home_is_forfeit : false;
+  const awayIsForfeit = typeof body.away_is_forfeit === "boolean" ? body.away_is_forfeit : false;
+  
+  // On ne peut pas avoir les deux forfaits à la fois
+  if (homeIsForfeit && awayIsForfeit) {
+    return clientError("Un seul forfait est possible par match.");
+  }
+
   // Un réel score saisi par le coach prime sur un éventuel forfait DOFA :
-  // on réarme les flags de forfait à la mise à jour.
+  // on garde les flags de forfait fournis par le coach.
   const { data, error } = await supabase
     .from("championship_standings")
     .update({
       home_score: body.home_score ?? null,
       away_score: body.away_score ?? null,
-      home_is_forfeit: false,
-      away_is_forfeit: false,
+      home_is_forfeit: homeIsForfeit,
+      away_is_forfeit: awayIsForfeit,
     })
     .eq("id", body.id)
     .eq("championship_id", championshipId)
