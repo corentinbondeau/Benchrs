@@ -426,15 +426,25 @@ async function getOpponentStats(
         (match.away_team?.toUpperCase() === opponentName.toUpperCase())
     );
 
+    // Dédupliquer les matchs (garder le plus récent si plusieurs versions existent)
+    const uniqueMatches = Array.from(
+      new Map(
+        opponentMatches.map((m) => [
+          `${m.home_team}|${m.away_team}|${m.matchday_number}`,
+          m,
+        ])
+      ).values()
+    ).sort((a, b) => (b.matchday_number || 0) - (a.matchday_number || 0));
+
     // 5. Fallback : calculer depuis les matchs du championnat si DOFA vide ou absent
-    if (!opponentTeamStats && opponentMatches.length > 0) {
+    if (!opponentTeamStats && uniqueMatches.length > 0) {
       let won = 0,
         drawn = 0,
         lost = 0,
         goalsFor = 0,
         goalsAgainst = 0;
 
-      opponentMatches.forEach((match) => {
+      uniqueMatches.forEach((match) => {
         const isHome = match.home_team?.toUpperCase() === opponentName.toUpperCase();
         
         const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
@@ -451,7 +461,7 @@ async function getOpponentStats(
       opponentTeamStats = {
         rank: undefined,
         points: won * 3 + drawn * 1,
-        played: opponentMatches.length,
+        played: uniqueMatches.length,
         won,
         drawn,
         lost,
@@ -462,8 +472,7 @@ async function getOpponentStats(
 
     // 6. Prendre les 5 derniers matchs pour l'historique (par matchday_number)
     const recentMatches: RecentMatch[] = [];
-    const lastFiveMatches = opponentMatches
-      .sort((a, b) => (b.matchday_number || 0) - (a.matchday_number || 0))
+    const lastFiveMatches = uniqueMatches
       .slice(0, 5)
       .sort((a, b) => (a.matchday_number || 0) - (b.matchday_number || 0)); // Trier du plus ancien au plus récent
 
