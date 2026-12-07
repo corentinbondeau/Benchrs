@@ -167,11 +167,17 @@ async function getTeamStats(
           championship.dofa_poule
         );
 
+        console.log("[stats] DOFA matches fetched:", dofaMatches.length);
+
         // Parser les matchs
         const parsedMatches = parseDofaMatches(dofaMatches);
 
+        console.log("[stats] Parsed matches:", parsedMatches.length);
+
         // Calculer le classement
         const standings = computeStandings(parsedMatches);
+
+        console.log("[stats] Standings computed:", standings.map(s => ({ name: s.shortName, played: s.played, points: s.points })));
 
         // Chercher notre équipe dans le classement
         const ourStanding = standings.find(
@@ -379,11 +385,17 @@ async function getOpponentStats(
           championship.dofa_poule
         );
 
+        console.log("[stats] DOFA matches fetched:", dofaMatches.length);
+
         // Parser les matchs
         const parsedMatches = parseDofaMatches(dofaMatches);
 
+        console.log("[stats] Parsed matches:", parsedMatches.length);
+
         // Calculer le classement
         const standings = computeStandings(parsedMatches);
+
+        console.log("[stats] Standings computed for opponent:", standings.map(s => ({ name: s.shortName, played: s.played, points: s.points })));
 
         // Chercher l'adversaire dans le classement avec comparaison fuzzy
         const opponentStanding = standings.find(
@@ -407,6 +419,8 @@ async function getOpponentStats(
         console.warn("[stats] Error fetching DOFA standings for opponent:", dofa_error);
         // Continuer avec le fallback
       }
+    } else {
+      console.log("[stats] No DOFA identifiers found, skipping DOFA lookup for opponent");
     }
 
     // 3. Récupérer TOUS les matchs du championnat pour l'historique et fallback
