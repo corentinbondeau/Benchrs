@@ -24,7 +24,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDofaKickoff } from "@/lib/dofa/format";
 import { toast } from "sonner";
-import { Plus, Loader2, Check, Trash2, CalendarDays } from "lucide-react";
+import { Plus, Loader2, Check, Trash2, CalendarDays, Flag } from "lucide-react";
 import type { DofaJournee } from "@/lib/dofa/poule-journees";
 
 export interface PoolTeam {
@@ -86,10 +86,10 @@ function teamKey(t: PoolTeam): string {
 interface ScoreDraft {
   h: string;
   a: string;
-  np: boolean;
+  forfeit: "none" | "home" | "away";
 }
 
-const EMPTY_DRAFT: ScoreDraft = { h: "", a: "", np: false };
+const EMPTY_DRAFT: ScoreDraft = { h: "", a: "", forfeit: "none" };
 
 export default function PouleResultsCard({
   championshipId,
@@ -119,7 +119,7 @@ export default function PouleResultsCard({
     drafts[m.id] ?? {
       h: m.home_score != null ? String(m.home_score) : "",
       a: m.away_score != null ? String(m.away_score) : "",
-      np: m.home_score == null && m.away_score == null,
+      forfeit: m.home_is_forfeit ? "home" : m.away_is_forfeit ? "away" : "none",
     };
 
   const clearDraft = (id: string) =>
@@ -141,12 +141,12 @@ export default function PouleResultsCard({
     return {
       h: m.home_score != null ? String(m.home_score) : "",
       a: m.away_score != null ? String(m.away_score) : "",
-      np: m.home_score == null && m.away_score == null,
+      forfeit: m.home_is_forfeit ? "home" : m.away_is_forfeit ? "away" : "none",
     };
   }
 
   function parseScore(prev: ScoreDraft, side: "h" | "a"): number | null {
-    if (prev.np) return null;
+    if (prev.forfeit !== "none") return null;
     const raw = prev[side === "h" ? "h" : "a"];
     const value = Number(raw);
     if (raw === "" || !Number.isInteger(value) || value < 0) return null;
@@ -157,10 +157,26 @@ export default function PouleResultsCard({
     const draft = draftOf(m);
     const homeScore = parseScore(draft, "h");
     const awayScore = parseScore(draft, "a");
-    if (draft.np) {
-      // ok : null / null
-    } else if (homeScore === null || awayScore === null) {
-      toast.error("Saisissez deux scores entiers (ou cochez « Non joué »).");
+
+    // Si forfait, appliquer 3-0 ou 0-3
+    let finalHomeScore: number | null = null;
+    let finalAwayScore: number | null = null;
+    let homeIsForfeit = false;
+    let awayIsForfeit = false;
+
+    if (draft.forfeit === "home") {
+      finalHomeScore = 0;
+      finalAwayScore = 3;
+      homeIsForfeit = true;
+    } else if (draft.forfeit === "away") {
+      finalHomeScore = 3;
+      finalAwayScore = 0;
+      awayIsForfeit = true;
+    } else if (homeScore !== null && awayScore !== null) {
+      finalHomeScore = homeScore;
+      finalAwayScore = awayScore;
+    } else {
+      toast.error("Saisissez deux scores entiers.");
       return;
     }
 
@@ -172,8 +188,10 @@ export default function PouleResultsCard({
         body: JSON.stringify({
           id: m.id,
           championship_id: championshipId,
-          home_score: draft.np ? null : homeScore,
-          away_score: draft.np ? null : awayScore,
+          home_score: finalHomeScore,
+          away_score: finalAwayScore,
+          home_is_forfeit: homeIsForfeit,
+          away_is_forfeit: awayIsForfeit,
         }),
       });
       const data = await res.json();
@@ -380,29 +398,55 @@ export default function PouleResultsCard({
                   <span className="font-semibold whitespace-nowrap">{m.away_score}</span>
                   <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
                 </>
-              ) : isCoach ? (
-                <>
-                  <Input
-                    className="w-10 h-7 text-center text-sm p-0"
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    disabled={draft.np || busy}
-                    value={draft.h}
-                    onChange={(e) => updateDraft(m.id, { h: e.target.value })}
-                  />
-                  <span className="text-muted-foreground">-</span>
-                  <Input
-                    className="w-10 h-7 text-center text-sm p-0"
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    disabled={draft.np || busy}
-                    value={draft.a}
-                    onChange={(e) => updateDraft(m.id, { a: e.target.value })}
-                  />
-                </>
-              ) : (
+               ) : isCoach ? (
+                 <div className="flex items-center gap-1.5">
+                   {draft.forfeit !== "none" ? (
+                     <>
+                       <span className="text-xs font-semibold text-red-600">Forfait</span>
+                       <span className="text-muted-foreground">-</span>
+                       <span className="text-xs font-semibold">
+                         {draft.forfeit === "home" ? "0 - 3" : "3 - 0"}
+                       </span>
+                     </>
+                   ) : (
+                     <>
+                       <Input
+                         className="w-10 h-7 text-center text-sm p-0"
+                         type="number"
+                         min={0}
+                         inputMode="numeric"
+                         disabled={busy}
+                         value={draft.h}
+                         onChange={(e) => {
+                           updateDraft(m.id, { h: e.target.value });
+                           // Auto-save si les deux scores sont remplis
+                           const newDraft = { ...draft, h: e.target.value };
+                           if (newDraft.h !== "" && draft.a !== "" && !busy) {
+                             setTimeout(() => saveMatch(m), 300);
+                           }
+                         }}
+                       />
+                       <span className="text-muted-foreground">-</span>
+                       <Input
+                         className="w-10 h-7 text-center text-sm p-0"
+                         type="number"
+                         min={0}
+                         inputMode="numeric"
+                         disabled={busy}
+                         value={draft.a}
+                         onChange={(e) => {
+                           updateDraft(m.id, { a: e.target.value });
+                           // Auto-save si les deux scores sont remplis
+                           const newDraft = { ...draft, a: e.target.value };
+                           if (draft.h !== "" && newDraft.a !== "" && !busy) {
+                             setTimeout(() => saveMatch(m), 300);
+                           }
+                         }}
+                       />
+                     </>
+                   )}
+                 </div>
+               ) : (
                 <>
                   {m.home_score != null && m.away_score != null ? (
                     <>
@@ -425,27 +469,25 @@ export default function PouleResultsCard({
             </div>
           </div>
           {isCoach && (
-            <div className="flex items-center gap-1 shrink-0">
-              <div
-                className="flex items-center gap-1 cursor-pointer"
-                title="Match non joué"
-                onClick={() => updateDraft(m.id, { np: !draft.np })}
-              >
-                <Checkbox checked={draft.np} onCheckedChange={() => undefined} />
-              </div>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title="Enregistrer le score"
-                onClick={() => saveMatch(m)}
-                disabled={busy}
-              >
-                {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Check className="h-3.5 w-3.5" />
-                )}
-              </Button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Select value={draft.forfeit} onValueChange={(v) => {
+                updateDraft(m.id, { forfeit: v as "none" | "home" | "away" });
+                // Auto-save forfait
+                setTimeout(() => saveMatch(m), 300);
+              }}>
+                <SelectTrigger className="w-20 h-7 text-xs p-0.5">
+                  <SelectValue placeholder="Normal" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="none">Normal</SelectItem>
+                  <SelectItem value="home">
+                    <span className="text-red-600">{m.home_team} forfait</span>
+                  </SelectItem>
+                  <SelectItem value="away">
+                    <span className="text-red-600">{m.away_team} forfait</span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               {m.source === "manual" && (
                 <Button
                   variant="ghost"
@@ -654,27 +696,53 @@ export default function PouleResultsCard({
                             <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
                           </>
                         ) : isCoach ? (
-                          <>
-                            <Input
-                              className="w-10 h-7 text-center text-sm p-0"
-                              type="number"
-                              min={0}
-                              inputMode="numeric"
-                              disabled={draft.np || busy}
-                              value={draft.h}
-                              onChange={(e) => updateDraft(m.id, { h: e.target.value })}
-                            />
-                            <span className="text-muted-foreground">-</span>
-                            <Input
-                              className="w-10 h-7 text-center text-sm p-0"
-                              type="number"
-                              min={0}
-                              inputMode="numeric"
-                              disabled={draft.np || busy}
-                              value={draft.a}
-                              onChange={(e) => updateDraft(m.id, { a: e.target.value })}
-                            />
-                          </>
+                          <div className="flex items-center gap-1.5">
+                            {draft.forfeit !== "none" ? (
+                              <>
+                                <span className="text-xs font-semibold text-red-600">Forfait</span>
+                                <span className="text-muted-foreground">-</span>
+                                <span className="text-xs font-semibold">
+                                  {draft.forfeit === "home" ? "0 - 3" : "3 - 0"}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <Input
+                                  className="w-10 h-7 text-center text-sm p-0"
+                                  type="number"
+                                  min={0}
+                                  inputMode="numeric"
+                                  disabled={busy}
+                                  value={draft.h}
+                                  onChange={(e) => {
+                                    updateDraft(m.id, { h: e.target.value });
+                                    // Auto-save si les deux scores sont remplis
+                                    const newDraft = { ...draft, h: e.target.value };
+                                    if (newDraft.h !== "" && draft.a !== "" && !busy) {
+                                      setTimeout(() => saveMatch(m), 300);
+                                    }
+                                  }}
+                                />
+                                <span className="text-muted-foreground">-</span>
+                                <Input
+                                  className="w-10 h-7 text-center text-sm p-0"
+                                  type="number"
+                                  min={0}
+                                  inputMode="numeric"
+                                  disabled={busy}
+                                  value={draft.a}
+                                  onChange={(e) => {
+                                    updateDraft(m.id, { a: e.target.value });
+                                    // Auto-save si les deux scores sont remplis
+                                    const newDraft = { ...draft, a: e.target.value };
+                                    if (draft.h !== "" && newDraft.a !== "" && !busy) {
+                                      setTimeout(() => saveMatch(m), 300);
+                                    }
+                                  }}
+                                />
+                              </>
+                            )}
+                          </div>
                         ) : (
                           <>
                             {m.home_score != null && m.away_score != null ? (
@@ -698,27 +766,25 @@ export default function PouleResultsCard({
                       </div>
                     </div>
                     {isCoach && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <div
-                          className="flex items-center gap-1 cursor-pointer"
-                          title="Match non joué"
-                          onClick={() => updateDraft(m.id, { np: !draft.np })}
-                        >
-                          <Checkbox checked={draft.np} onCheckedChange={() => undefined} />
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          title="Enregistrer le score"
-                          onClick={() => saveMatch(m)}
-                          disabled={busy}
-                        >
-                          {busy ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Check className="h-3.5 w-3.5" />
-                          )}
-                        </Button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Select value={draft.forfeit} onValueChange={(v) => {
+                          updateDraft(m.id, { forfeit: v as "none" | "home" | "away" });
+                          // Auto-save forfait
+                          setTimeout(() => saveMatch(m), 300);
+                        }}>
+                          <SelectTrigger className="w-20 h-7 text-xs p-0.5">
+                            <SelectValue placeholder="Normal" />
+                          </SelectTrigger>
+                          <SelectContent align="end">
+                            <SelectItem value="none">Normal</SelectItem>
+                            <SelectItem value="home">
+                              <span className="text-red-600">{m.home_team} forfait</span>
+                            </SelectItem>
+                            <SelectItem value="away">
+                              <span className="text-red-600">{m.away_team} forfait</span>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
                         {m.source === "manual" && (
                           <Button
                             variant="ghost"
