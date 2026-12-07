@@ -77,6 +77,7 @@ export async function POST(
     let opponentRecentMatches: RecentMatch[] | undefined;
 
     if (event.opponent) {
+      console.log("[stats] Event opponent name:", event.opponent);
       const opponentData = await getOpponentStats(
         supabase,
         event.opponent,
