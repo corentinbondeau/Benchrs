@@ -296,6 +296,13 @@ async function getRecentMatches(
       return [];
     }
 
+    console.log("[stats] getRecentMatches - Championship:", {
+      name: championship.name,
+      dofa_cp_no: championship.dofa_cp_no,
+      dofa_phase: championship.dofa_phase,
+      dofa_poule: championship.dofa_poule,
+    });
+
     // 3. Essayer de récupérer depuis DOFA si identifiants disponibles
     if (championship.dofa_cp_no && championship.dofa_phase && championship.dofa_poule) {
       try {
