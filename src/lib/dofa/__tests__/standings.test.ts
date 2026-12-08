@@ -12,10 +12,9 @@
  *
  * Barème forfait retenu (proposition par défaut du TODO, point A2 à
  * confirmer par le métier) :
- *   - Défaite 0 pt pour l'équipe forfait ;
+ *   - Défaite -1 pt pour l'équipe forfait ;
  *   - Score forfaitaire 0-3 imposé pour le calcul de la différence de buts ;
- *   - PAS de retrait de point supplémentaire ;
- *   - Double forfait : défaite des deux équipes (0 pt chacune), score 0-0
+ *   - Double forfait : défaite des deux équipes (-1 pt chacune), score 0-0
  *     comptabilisé (aucune bonification de buts pour personne).
  *   Ce barème est documenté ici et devra être révisé si le §4 A2 est
  *   tranché différemment par le métier.
@@ -228,8 +227,8 @@ describe("computeStandings — clé d'agrégation cl_no + number (jamais short_n
   });
 });
 
-describe("computeStandings — forfaits (barème documenté : défaite 0 pt, score forfaitaire 0-3, sans retrait de point)", () => {
-  it('forfait simple ("O" pour une équipe) → défaite pour le forfait, victoire 3-0 pour l\'adversaire', () => {
+describe("computeStandings — forfaits (barème documenté : défaite -1 pt, score forfaitaire 0-3, avec retrait de point)", () => {
+  it('forfait simple ("O" pour une équipe) → défaite pour le forfait avec pénalité -1pt, victoire 3-0 pour l\'adversaire', () => {
     const base = cloneFixture()[0] as Record<string, unknown>;
     const teamForfait = { club: { cl_no: 30, logo: "" }, number: 1, short_name: "FORFAIT" };
     const teamAdverse = { club: { cl_no: 31, logo: "" }, number: 1, short_name: "ADVERSAIRE" };
@@ -250,7 +249,7 @@ describe("computeStandings — forfaits (barème documenté : défaite 0 pt, sco
     const forfait = rows.find((r) => r.clNo === 30)!;
     const adverse = rows.find((r) => r.clNo === 31)!;
     expect(forfait).toEqual(
-      expect.objectContaining({ played: 1, won: 0, drawn: 0, lost: 1, points: 0 })
+      expect.objectContaining({ played: 1, won: 0, drawn: 0, lost: 1, points: -1 })
     );
     expect(adverse).toEqual(
       expect.objectContaining({ played: 1, won: 1, drawn: 0, lost: 0, points: 3 })
@@ -260,7 +259,7 @@ describe("computeStandings — forfaits (barème documenté : défaite 0 pt, sco
     expect(adverse.goalsFor).toBe(3);
   });
 
-  it("double forfait → défaite des deux équipes, aucune bonification de buts", () => {
+  it("double forfait → défaite des deux équipes avec pénalité -1pt chacune, aucune bonification de buts", () => {
     const base = cloneFixture()[0] as Record<string, unknown>;
     const teamA = { club: { cl_no: 40, logo: "" }, number: 1, short_name: "A" };
     const teamB = { club: { cl_no: 41, logo: "" }, number: 1, short_name: "B" };
@@ -280,8 +279,8 @@ describe("computeStandings — forfaits (barème documenté : défaite 0 pt, sco
     const rows = computeStandings(matches);
     const a = rows.find((r) => r.clNo === 40)!;
     const b = rows.find((r) => r.clNo === 41)!;
-    expect(a.points).toBe(0);
-    expect(b.points).toBe(0);
+    expect(a.points).toBe(-1);
+    expect(b.points).toBe(-1);
     expect(a.won).toBe(0);
     expect(b.won).toBe(0);
     expect(a.goalsFor).toBe(0);
