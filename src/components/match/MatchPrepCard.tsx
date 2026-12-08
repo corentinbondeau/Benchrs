@@ -19,6 +19,7 @@ import { PitchSVG } from "@/components/lineup/PitchSVG";
 import { SetPieceTemplatePicker } from "@/components/match/SetPieceTemplatePicker";
 import { OpponentComparisonCard, type OpponentComparison } from "@/components/match/OpponentComparisonCard";
 import { MatchStatisticsCard } from "@/components/match/MatchStatisticsCard";
+import { DofaTeamStatisticsCard } from "@/components/match/DofaTeamStatisticsCard";
 import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Trophy, Users, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile, Formation, Event } from "@/types";
@@ -399,8 +400,60 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           </div>
         )}
 
-        {/* Statistiques des équipes */}
-        <MatchStatisticsCard stats={matchStats} />
+        {/* Statistiques des équipes — DOFA */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-[var(--color-royal)]" />
+            <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Statistiques DOFA
+            </p>
+          </div>
+          
+          {matchStats.loading ? (
+            <div className="flex items-center justify-center py-6 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              Chargement statistiques...
+            </div>
+          ) : matchStats.error ? (
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
+              <p className="text-sm text-amber-700">⚠️ {matchStats.error}</p>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {/* Notre équipe */}
+              {matchStats.our_team || matchStats.our_recent_matches ? (
+                <DofaTeamStatisticsCard
+                  teamName="Notre équipe"
+                  stats={matchStats.our_team}
+                  recentMatches={matchStats.our_recent_matches}
+                  isOurTeam
+                />
+              ) : (
+                <Card>
+                  <CardContent className="py-4 text-sm text-muted-foreground">
+                    Aucune statistique pour notre équipe
+                  </CardContent>
+                </Card>
+              )}
+              
+              {/* Adversaire */}
+              {matchStats.opponent || matchStats.opponent_recent_matches ? (
+                <DofaTeamStatisticsCard
+                  teamName={event?.opponent || "Adversaire"}
+                  stats={matchStats.opponent}
+                  recentMatches={matchStats.opponent_recent_matches}
+                  isOurTeam={false}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="py-4 text-sm text-muted-foreground">
+                    Aucune statistique pour l'adversaire
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+        </div>
 
         {readOnly && isEmpty(form) && (
           <p className="text-sm text-muted-foreground">
