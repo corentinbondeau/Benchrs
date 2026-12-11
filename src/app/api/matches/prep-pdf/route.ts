@@ -5,7 +5,40 @@ import {
   renderMatchPrepPdf,
   type MatchPrepPdfData,
 } from "@/lib/export/matchPrepPdf";
+import { ALL_FORMATIONS } from "@/lib/lineup/formations";
 import type { ExerciseSchematic } from "@/types";
+
+/**
+ * Calcule les x, y manquants en cherchant dans la formation
+ */
+function getCoordinates(
+  formationName: string,
+  label: string,
+  x?: number,
+  y?: number
+): { x: number; y: number } {
+  // Si x,y déjà présents et non-zéro, les utiliser
+  if (x !== undefined && y !== undefined && (x !== 0 || y !== 0)) {
+    return { x, y };
+  }
+
+  // Chercher dans la formation
+  const formation = ALL_FORMATIONS[formationName];
+  if (!formation) {
+    console.warn(`[prep-pdf] Formation "${formationName}" not found, defaulting to 50,50`);
+    return { x: 50, y: 50 };
+  }
+
+  const slot = formation.find((s) => s.label === label);
+  if (!slot) {
+    console.warn(
+      `[prep-pdf] No slot found for label "${label}" in formation "${formationName}", defaulting to 50,50`
+    );
+    return { x: 50, y: 50 };
+  }
+
+  return { x: slot.x, y: slot.y };
+}
 
 export async function POST(req: Request) {
   const user = await getAuthUser(req);
@@ -146,6 +179,12 @@ export async function POST(req: Request) {
             .filter((p) => p.player_id && profileMap.has(p.player_id))
             .map((p) => {
               const profile = profileMap.get(p.player_id!)!;
+              const { x, y } = getCoordinates(
+                formation.name,
+                p.label || "",
+                p.x,
+                p.y
+              );
               return {
                 label: p.label || "",
                 player: {
@@ -154,8 +193,8 @@ export async function POST(req: Request) {
                   number: profile.number,
                   captain: fd?.captain_id === p.player_id,
                 },
-                x: p.x || 0,
-                y: p.y || 0,
+                x,
+                y,
               };
             }),
           bench: (fd?.bench || [])
