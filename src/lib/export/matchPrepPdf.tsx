@@ -1,6 +1,6 @@
 import "server-only";
 import React from "react";
-import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, View, Text, StyleSheet, Image } from "@react-pdf/renderer";
 import { ExerciseSchematicSvg } from "@/lib/training/pdf";
 import type { ExerciseSchematic } from "@/types";
 
@@ -47,11 +47,12 @@ export interface MatchPrepPdfData {
     opponent_weaknesses: string | null;
     set_pieces: MatchPrepPdfSetPiece[];
   } | null;
-  lineup: MatchPrepPdfLineup | null;
-  agenda: { time: string | null; label: string }[];
-  checklist: string[];
-  exportedAt: string;
-  temporaryShirtNumbers?: { [playerId: string]: string };
+   lineup: MatchPrepPdfLineup | null;
+   lineupFieldSvg?: string; // SVG du terrain avec joueurs positionnés
+   agenda: { time: string | null; label: string }[];
+   checklist: string[];
+   exportedAt: string;
+   temporaryShirtNumbers?: { [playerId: string]: string };
 }
 
 const styles = StyleSheet.create({
@@ -383,71 +384,12 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
             
             {/* Terrain avec joueurs positionnés */}
-            {data.lineup.starters.length > 0 && (
-              <View style={styles.fieldContainer}>
-                {/* Terrain */}
-                <View style={styles.fieldBackground}>
-                  {/* Ligne médiane */}
-                  <View style={styles.fieldMidline} />
-                  {/* Cercle central */}
-                  <View style={styles.fieldCircle} />
-                </View>
-                
-                {/* Joueurs positionnés en absolu */}
-                {data.lineup.starters.map((starter, idx) => {
-                  const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
-                  // Convertir x,y (0-100) en pourcentages pour le positionnement
-                  const left = `${starter.x}%`;
-                  const top = `${starter.y}%`;
-                  return (
-                    <View
-                      key={idx}
-                      style={{
-                        position: "absolute",
-                        left,
-                        top,
-                        transform: "translate(-50%, -50%)",
-                      }}
-                    >
-                      {/* Cercle du joueur */}
-                      <View
-                        style={{
-                          width: 24,
-                          height: 24,
-                          borderRadius: 12,
-                          backgroundColor: "#2563EB",
-                          borderWidth: starter.player.captain ? 2 : 1,
-                          borderColor: starter.player.captain ? "#F4C430" : "white",
-                          justifyContent: "center",
-                          alignItems: "center",
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 8,
-                            fontWeight: "bold",
-                            color: "white",
-                            textAlign: "center",
-                          }}
-                        >
-                          {displayNumber}
-                        </Text>
-                      </View>
-                      {/* Nom sous le cercle */}
-                      <Text
-                        style={{
-                          fontSize: 6,
-                          color: NAVY,
-                          marginTop: 2,
-                          textAlign: "center",
-                          maxWidth: 50,
-                        }}
-                      >
-                        {starter.player.name.split(" ")[0]}
-                      </Text>
-                    </View>
-                  );
-                })}
+            {data.lineup.starters.length > 0 && data.lineupFieldSvg && (
+              <View style={[styles.fieldContainer, { marginBottom: 16 }]}>
+                <Image 
+                  src={`data:image/svg+xml;base64,${Buffer.from(data.lineupFieldSvg).toString('base64')}`}
+                  style={{ width: "100%", height: "100%" }}
+                />
               </View>
             )}
             

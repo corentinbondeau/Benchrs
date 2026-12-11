@@ -9,6 +9,63 @@ import { ALL_FORMATIONS } from "@/lib/lineup/formations";
 import type { ExerciseSchematic } from "@/types";
 
 /**
+ * Génère le SVG du terrain avec les joueurs positionnés
+ */
+function generateFieldSvg(
+  starters: Array<{ x: number; y: number; player: { id: string; name: string; number: number | null; captain: boolean }; label: string }>,
+  temporaryShirtNumbers?: { [playerId: string]: string }
+): string {
+  const viewBoxWidth = 300;
+  const viewBoxHeight = 450;
+
+  // Terrain SVG (même que PitchSVG)
+  let svg = `<svg viewBox="0 0 ${viewBoxWidth} ${viewBoxHeight}" xmlns="http://www.w3.org/2000/svg">
+    <!-- Fond vert -->
+    <rect width="${viewBoxWidth}" height="${viewBoxHeight}" fill="#2F855A"/>
+    
+    <!-- Terrain lines (from PitchSVG) -->
+    <rect x="8" y="8" width="284" height="434" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" rx="2" />
+    <line x1="8" y1="225" x2="292" y2="225" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <circle cx="150" cy="225" r="50" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <circle cx="150" cy="225" r="3" fill="rgba(255,255,255,0.5)" />
+    <rect x="75" y="8" width="150" height="80" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <rect x="105" y="8" width="90" height="35" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <circle cx="150" cy="55" r="3" fill="rgba(255,255,255,0.5)" />
+    <path d="M 115 88 Q 150 72 185 88" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <rect x="120" y="0" width="60" height="8" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" />
+    <rect x="75" y="362" width="150" height="80" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <rect x="105" y="407" width="90" height="35" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <circle cx="150" cy="395" r="3" fill="rgba(255,255,255,0.5)" />
+    <path d="M 115 362 Q 150 378 185 362" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+    <rect x="120" y="442" width="60" height="8" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" />
+    <path d="M 8 16 A 8 8 0 0 1 16 8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" />
+    <path d="M 284 8 A 8 8 0 0 1 292 16" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" />
+    <path d="M 8 434 A 8 8 0 0 0 16 442" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" />
+    <path d="M 284 442 A 8 8 0 0 0 292 434" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" />`;
+
+  // Joueurs
+  starters.forEach((starter) => {
+    const x = (starter.x / 100) * viewBoxWidth;
+    const y = (starter.y / 100) * viewBoxHeight;
+    const displayNumber = temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
+    const captainStroke = starter.player.captain ? "#F4C430" : "white";
+
+    svg += `
+    <!-- Joueur: ${starter.player.name} -->
+    <circle cx="${x}" cy="${y}" r="12" fill="#2563EB" stroke="${captainStroke}" stroke-width="1.5" />
+    <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="10" font-weight="bold">${displayNumber}</text>
+    <text x="${x}" y="${y + 20}" text-anchor="middle" fill="white" font-size="6">${starter.player.name.split(" ")[0]}</text>`;
+
+    if (starter.player.captain) {
+      svg += `<circle cx="${x + 9}" cy="${y - 9}" r="5" fill="#F4C430" />`;
+    }
+  });
+
+  svg += `\n  </svg>`;
+  return svg;
+}
+
+/**
  * Calcule les x, y manquants en cherchant dans la formation
  */
 function getCoordinates(
@@ -250,6 +307,10 @@ export async function POST(req: Request) {
           }
         : null,
       lineup,
+      lineupFieldSvg: lineup?.starters ? generateFieldSvg(
+        lineup.starters,
+        temporaryShirtNumbers
+      ) : undefined,
       agenda: ((agendaRes.data || []) as { label: string; agenda_time: string | null }[]).map((a) => ({
         time: a.agenda_time,
         label: a.label,
