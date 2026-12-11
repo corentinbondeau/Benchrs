@@ -7,11 +7,10 @@ import {
 } from "@/lib/export/matchPrepPdf";
 import { ALL_FORMATIONS } from "@/lib/lineup/formations";
 import type { ExerciseSchematic } from "@/types";
-import sharp from "sharp";
 
 /**
  * Génère le SVG du terrain avec les joueurs positionnés
- * Convertit en PNG base64 pour react-pdf
+ * Retourne un data URI base64 simple (SVG brut)
  */
 async function generateFieldSvg(
   starters: Array<{ x: number; y: number; player: { id: string; name: string; number: number | null; captain: boolean }; label: string }>,
@@ -65,14 +64,9 @@ async function generateFieldSvg(
 
   svg += `\n  </svg>`;
   
-  // Convertir SVG en PNG avec sharp
-  const pngBuffer = await sharp(Buffer.from(svg))
-    .png()
-    .toBuffer();
-  
-  // Encode en base64 data URI
-  const base64 = pngBuffer.toString('base64');
-  return `data:image/png;base64,${base64}`;
+  // Encode SVG en base64 directement (pas de conversion PNG)
+  const base64 = Buffer.from(svg).toString('base64');
+  return `data:image/svg+xml;base64,${base64}`;
 }
 
 /**
