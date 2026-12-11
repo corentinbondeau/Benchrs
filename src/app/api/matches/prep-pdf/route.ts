@@ -325,12 +325,37 @@ export async function POST(req: Request) {
      };
 
     console.log("[matches/prep-pdf] pdfData prepared, rendering...");
-    const pdfBuffer = await renderMatchPrepPdf(pdfData);
-    console.log("[matches/prep-pdf] PDF rendered, size:", pdfBuffer.length);
-
-    return NextResponse.json({
-      pdf: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
+    
+    // TEST: Génère un PDF minimaliste pour vérifier que renderMatchPrepPdf fonctionne
+    console.log("[matches/prep-pdf] Testing minimal PDF generation...");
+    
+    const testPdfBuffer = await renderMatchPrepPdf({
+      teamName: "TEST",
+      title: "Test PDF",
+      opponent: null,
+      dateLabel: "01/01/2024",
+      timeLabel: "14:00",
+      meetingTime: null,
+      location: null,
+      prep: null,
+      lineup: null,
+      agenda: [],
+      checklist: [],
+      exportedAt: new Date().toLocaleDateString("fr-FR"),
     });
+    
+    console.log("[matches/prep-pdf] Test PDF rendered, size:", testPdfBuffer.length);
+    
+    return NextResponse.json({
+      pdf: `data:application/pdf;base64,${testPdfBuffer.toString("base64")}`,
+    });
+
+    // const pdfBuffer = await renderMatchPrepPdf(pdfData);
+    // console.log("[matches/prep-pdf] PDF rendered, size:", pdfBuffer.length);
+
+    // return NextResponse.json({
+    //   pdf: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
+    // });
   } catch (e) {
     console.error("[matches/prep-pdf] échec rendu:", e);
     const errorMessage = e instanceof Error ? e.message : String(e);
