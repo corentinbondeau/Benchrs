@@ -128,7 +128,9 @@ export async function renderMatchPrepPdf(
               <View>
                 <Text style={{ fontWeight: "bold", marginBottom: 5 }}>Titulaires:</Text>
                 {data.lineup.starters.map((p, i) => {
-                  const displayNumber = data.temporaryShirtNumbers?.[p.player.id] || p.player.number || "-";
+                  const displayNumber = data.temporaryShirtNumbers?.[p.player.id] !== undefined 
+                    ? data.temporaryShirtNumbers[p.player.id]
+                    : (p.player.number !== null ? String(p.player.number) : "-");
                   return (
                     <Text key={i} style={styles.row}>
                       {displayNumber}. {p.player.name}
@@ -143,7 +145,9 @@ export async function renderMatchPrepPdf(
               <View style={{ marginTop: 10 }}>
                 <Text style={{ fontWeight: "bold", marginBottom: 5 }}>Remplaçants:</Text>
                 {data.lineup.bench.map((p, i) => {
-                  const displayNumber = data.temporaryShirtNumbers?.[p.id] || p.number || "-";
+                  const displayNumber = data.temporaryShirtNumbers?.[p.id] !== undefined
+                    ? data.temporaryShirtNumbers[p.id]
+                    : (p.number !== null ? String(p.number) : "-");
                   return (
                     <Text key={i} style={styles.row}>
                       {displayNumber}. {p.name}
