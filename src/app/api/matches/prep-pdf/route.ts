@@ -102,7 +102,10 @@ function getCoordinates(
 }
 
 export async function POST(req: Request) {
+  console.log("[prep-pdf] POST request received");
+  
   const user = await getAuthUser(req);
+  console.log("[prep-pdf] Auth check:", user ? "✓" : "✗");
   if (!user) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
@@ -111,6 +114,9 @@ export async function POST(req: Request) {
   const teamId = body?.teamId as string | undefined;
   const eventId = body?.eventId as string | undefined;
   const temporaryShirtNumbers = body?.temporaryShirtNumbers as { [playerId: string]: string } | undefined;
+  
+  console.log("[prep-pdf] Params:", { teamId, eventId, hasTempShirtNumbers: !!temporaryShirtNumbers });
+  
   if (!teamId || !eventId) {
     return NextResponse.json({ error: "teamId et eventId requis" }, { status: 400 });
   }
@@ -120,8 +126,10 @@ export async function POST(req: Request) {
   }
 
   try {
+    console.log("[prep-pdf] Starting PDF generation...");
     const admin = createAdminClient();
 
+    console.log("[prep-pdf] Fetching event...");
     const { data: event } = await admin
       .from("events")
       .select("id, team_id, type, title, opponent, event_date, meeting_time, location")
@@ -130,8 +138,11 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (!event) {
+      console.log("[prep-pdf] Event not found");
       return NextResponse.json({ error: "Événement introuvable" }, { status: 404 });
     }
+    
+    console.log("[prep-pdf] Event found:", { id: event.id, title: event.title });
 
     const [teamRes, attendRes, agendaRes, checklistRes, prepRes, formationRes] = await Promise.all([
       admin.from("teams").select("name").eq("id", teamId).maybeSingle(),
@@ -326,21 +337,31 @@ export async function POST(req: Request) {
        temporaryShirtNumbers: temporaryShirtNumbers || {},
      };
 
-    console.log("[matches/prep-pdf] pdfData prepared, rendering...");
-    
-    const pdfBuffer = await renderMatchPrepPdf(pdfData);
-    console.log("[matches/prep-pdf] PDF rendered, size:", pdfBuffer.length);
+     console.log("[prep-pdf] pdfData prepared:", {
+       teamName: pdfData.teamName,
+       title: pdfData.title,
+       hasPrep: !!pdfData.prep,
+       hasLineup: !!pdfData.lineup,
+       agendaCount: pdfData.agenda.length,
+       checklistCount: pdfData.checklist.length,
+     });
+     
+     console.log("[prep-pdf] Calling renderMatchPrepPdf...");
+     const pdfBuffer = await renderMatchPrepPdf(pdfData);
+     console.log("[prep-pdf] PDF rendered successfully, size:", pdfBuffer.length);
 
-    return NextResponse.json({
-      pdf: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
+     return NextResponse.json({
+       pdf: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
     });
-  } catch (e) {
-    console.error("[matches/prep-pdf] échec rendu:", e);
-    const errorMessage = e instanceof Error ? e.message : String(e);
-    console.error("[matches/prep-pdf] Error details:", errorMessage);
-    return NextResponse.json(
-      { error: "Erreur lors de la génération du PDF", details: errorMessage },
-      { status: 500 }
-    );
+   } catch (e) {
+     console.error("[prep-pdf] ❌ ERROR during PDF generation:", e);
+     const errorMessage = e instanceof Error ? e.message : String(e);
+     const errorStack = e instanceof Error ? e.stack : "";
+     console.error("[prep-pdf] Error message:", errorMessage);
+     console.error("[prep-pdf] Error stack:", errorStack);
+     return NextResponse.json(
+       { error: "Erreur lors de la génération du PDF", details: errorMessage, stack: errorStack },
+       { status: 500 }
+     );
   }
 }
