@@ -1,4 +1,5 @@
 import "server-only";
+import PDFDocument from "pdfkit";
 
 // Type definitions
 export interface MatchPrepPdfLineupPlayer {
@@ -39,88 +40,55 @@ export interface MatchPrepPdfData {
 }
 
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
-  // Build simple text content with proper line breaks
-  const lines: string[] = [];
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 40 });
+    const chunks: Buffer[] = [];
 
-  lines.push(data.teamName + " vs " + (data.opponent || "?"));
-  lines.push(data.title);
-  lines.push("");
-  lines.push("--- MATCH ---");
-  lines.push("Date: " + data.dateLabel);
-  lines.push("Heure: " + data.timeLabel);
-  
-  if (data.meetingTime) {
-    lines.push("RDV: " + data.meetingTime);
-  }
-  if (data.location) {
-    lines.push("Lieu: " + data.location);
-  }
-  
-  lines.push("");
-  lines.push("--- PLANNING ---");
-  
-  if (data.agenda.length > 0) {
-    data.agenda.forEach((item) => {
-      lines.push((item.time || "--") + " : " + item.label);
-    });
-  } else {
-    lines.push("(Aucun planning)");
-  }
-  
-  lines.push("");
-  lines.push("--- CHECKLIST ---");
-  
-  if (data.checklist.length > 0) {
-    data.checklist.forEach((item) => {
-      lines.push("[ ] " + item);
-    });
-  } else {
-    lines.push("(Aucun item)");
-  }
-  
-  lines.push("");
-  lines.push("Genere le " + data.exportedAt);
+    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
 
-  const text = lines.join("\r\n");
+    // Header
+    doc.fontSize(18).font("Helvetica-Bold").text(data.teamName + " vs " + (data.opponent || "?"), { align: "left" });
+    doc.fontSize(12).font("Helvetica").text(data.title, { align: "left" });
+    doc.moveDown(0.5);
 
-  // Create minimal PDF with proper encoding
-  const pdfContent = `%PDF-1.4
-1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
-endobj
-2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
-endobj
-3 0 obj
-<< /Type /Page /Parent 2 0 R /Resources 4 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>
-endobj
-4 0 obj
-<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>
-endobj
-5 0 obj
-<< /Length ${text.length + 100} >>
-stream
-BT
-/F1 11 Tf
-50 750 Td
-0 -15 Td
-(${text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)")}) Tj
-ET
-endstream
-endobj
-xref
-0 6
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000214 00000 n 
-0000000314 00000 n 
-trailer
-<< /Size 6 /Root 1 0 R >>
-startxref
-${text.length + 450}
-%%EOF`;
+    // Match info
+    doc.fontSize(11).font("Helvetica-Bold").text("MATCH", { underline: true });
+    doc.fontSize(10).font("Helvetica");
+    doc.text("Date: " + data.dateLabel);
+    doc.text("Heure: " + data.timeLabel);
+    if (data.meetingTime) doc.text("RDV: " + data.meetingTime);
+    if (data.location) doc.text("Lieu: " + data.location);
+    doc.moveDown();
 
-  return Buffer.from(pdfContent, "utf-8");
+    // Planning
+    doc.fontSize(11).font("Helvetica-Bold").text("PLANNING", { underline: true });
+    doc.fontSize(10).font("Helvetica");
+    if (data.agenda.length > 0) {
+      data.agenda.forEach((item) => {
+        doc.text((item.time || "--") + " : " + item.label);
+      });
+    } else {
+      doc.text("(Aucun planning)");
+    }
+    doc.moveDown();
+
+    // Checklist
+    doc.fontSize(11).font("Helvetica-Bold").text("CHECKLIST", { underline: true });
+    doc.fontSize(10).font("Helvetica");
+    if (data.checklist.length > 0) {
+      data.checklist.forEach((item) => {
+        doc.text("[ ] " + item);
+      });
+    } else {
+      doc.text("(Aucun item)");
+    }
+    doc.moveDown();
+
+    // Footer
+    doc.fontSize(8).font("Helvetica").fillColor("#999").text("Genere le " + data.exportedAt, { align: "center" });
+
+    doc.end();
+  });
 }
