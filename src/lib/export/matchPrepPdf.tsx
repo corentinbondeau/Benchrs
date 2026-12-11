@@ -184,10 +184,47 @@ const styles = StyleSheet.create({
   playerName: {
     flex: 1,
   },
-  captain: {
-    color: GOLD,
-    fontWeight: "bold",
-  },
+   captain: {
+     color: GOLD,
+     fontWeight: "bold",
+   },
+   compositionGrid: {
+     flexDirection: "row",
+     flexWrap: "wrap",
+     gap: 6,
+     marginBottom: 8,
+   },
+   playerCard: {
+     width: "48%",
+     backgroundColor: "#F0F4F8",
+     borderLeftWidth: 3,
+     borderLeftColor: "#2563EB",
+     padding: 8,
+     marginBottom: 6,
+     borderRadius: 4,
+   },
+   playerCardNumber: {
+     fontWeight: "bold",
+     fontSize: 11,
+     color: NAVY,
+   },
+   playerCardName: {
+     fontSize: 9,
+     fontWeight: "bold",
+     color: NAVY,
+     marginTop: 2,
+   },
+   playerCardPosition: {
+     fontSize: 8,
+     color: "#666666",
+     marginTop: 1,
+   },
+   playerCardCaptain: {
+     fontSize: 8,
+     color: GOLD,
+     fontWeight: "bold",
+     marginTop: 2,
+   },
   statusTag: {
     fontSize: 9,
     fontWeight: "bold",
@@ -310,68 +347,21 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
             {/* Titulaires */}
             {data.lineup.starters.length > 0 && (
               <>
-                <SectionTitle>Terrain — {data.lineup.formationName}</SectionTitle>
-                <View style={[styles.schematicBox, { backgroundColor: GREEN, padding: 0, minHeight: 240 }]}>
-                  <svg viewBox="0 0 300 450" style={{ width: "100%", height: "100%", minHeight: 240 }}>
-                    {/* Terrain fond vert */}
-                    <rect width="300" height="450" fill={GREEN} />
-                    
-                    {/* Lignes du terrain */}
-                    {/* Ligne médiane */}
-                    <line x1="150" y1="0" x2="150" y2="450" stroke="white" strokeWidth="1" opacity="0.4" />
-                    {/* Cercle central */}
-                    <circle cx="150" cy="225" r="40" fill="none" stroke="white" opacity="0.4" strokeWidth="1" />
-                    <circle cx="150" cy="225" r="2" fill="white" opacity="0.4" />
-                    {/* Surfaces de réparation */}
-                    <rect x="30" y="80" width="240" height="100" fill="none" stroke="white" opacity="0.3" strokeWidth="0.5" />
-                    <rect x="30" y="270" width="240" height="100" fill="none" stroke="white" opacity="0.3" strokeWidth="0.5" />
-                    
-                    {/* Joueurs */}
-                    {data.lineup.starters.map((starter, idx) => {
-                      const x = (starter.x / 100) * 300;
-                      const y = (starter.y / 100) * 450;
-                      const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
-                      return (
-                        <g key={idx}>
-                          {/* Cercle du joueur */}
-                          <circle
-                            cx={x}
-                            cy={y}
-                            r="12"
-                            fill="#2563EB"
-                            stroke={starter.player.captain ? "#F4C430" : "white"}
-                            strokeWidth="1.5"
-                          />
-                          {/* Numéro */}
-                          <text
-                            x={x}
-                            y={y}
-                            textAnchor="middle"
-                            dy="0.3em"
-                            fill="white"
-                            fontSize="10"
-                            fontWeight="bold"
-                          >
-                            {displayNumber}
-                          </text>
-                          {/* Nom */}
-                          <text
-                            x={x}
-                            y={y + 20}
-                            textAnchor="middle"
-                            fill="white"
-                            fontSize="6"
-                          >
-                            {starter.player.name.split(" ")[0]}
-                          </text>
-                          {/* Badge capitaine */}
-                          {starter.player.captain && (
-                            <circle cx={x + 9} cy={y - 9} r="5" fill="#F4C430" />
-                          )}
-                        </g>
-                      );
-                    })}
-                  </svg>
+                <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
+                <View style={styles.compositionGrid}>
+                  {data.lineup.starters.map((starter, idx) => {
+                    const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
+                    return (
+                      <View key={idx} style={styles.playerCard}>
+                        <Text style={styles.playerCardNumber}>{displayNumber}</Text>
+                        <Text style={styles.playerCardName}>{starter.player.name}</Text>
+                        <Text style={styles.playerCardPosition}>{starter.label}</Text>
+                        {starter.player.captain && (
+                          <Text style={styles.playerCardCaptain}>(C)</Text>
+                        )}
+                      </View>
+                    );
+                  })}
                 </View>
               </>
             )}
