@@ -166,35 +166,51 @@ const styles = StyleSheet.create({
     marginBottom: 3,
     marginTop: 4,
   },
-  playerRow: {
-    flexDirection: "row",
-    paddingVertical: 3,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EDF2F7",
-  },
-  playerPos: {
-    width: 120,
-    color: "#486581",
-  },
-  playerNumber: {
-    width: 28,
-    fontWeight: "bold",
-    color: NAVY,
-  },
-  playerName: {
-    flex: 1,
-  },
+   playerRow: {
+     flexDirection: "row",
+     paddingVertical: 3,
+     paddingHorizontal: 10,
+     borderBottomWidth: 1,
+     borderBottomColor: "#EDF2F7",
+   },
+   playerPos: {
+     width: 120,
+     color: "#486581",
+   },
+   playerNumber: {
+     width: 28,
+     fontWeight: "bold",
+     color: NAVY,
+   },
+   playerName: {
+     flex: 1,
+   },
    captain: {
      color: GOLD,
      fontWeight: "bold",
    },
+   compositionSection: {
+     display: "flex",
+     flexDirection: "column",
+     minHeight: "100vh",
+   },
+   compositionContent: {
+     display: "flex",
+     flexDirection: "column",
+     flex: 1,
+   },
+   benchSection: {
+     marginTop: "auto",
+     paddingTop: 12,
+     borderTopWidth: 1,
+     borderTopColor: "#2C3E50",
+   },
    fieldContainer: {
      position: "relative",
      width: "100%",
-     aspectRatio: "2 / 3",
+     flex: 1,
      marginBottom: 12,
-     minHeight: 300,
+     minHeight: 400,
    },
    fieldBackground: {
      position: "absolute",
@@ -380,22 +396,24 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
         )}
 
         {data.lineup && (
-          <>
+          <View style={styles.compositionSection} break>
             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
             
-            {/* Terrain avec joueurs positionnés */}
-            {data.lineup.starters.length > 0 && data.lineupFieldSvg && (
-              <View style={[styles.fieldContainer, { marginBottom: 16 }]}>
-                <Image 
-                  src={`data:image/svg+xml;base64,${Buffer.from(data.lineupFieldSvg).toString('base64')}`}
-                  style={{ width: "100%", height: "100%" }}
-                />
-              </View>
-            )}
+            <View style={styles.compositionContent}>
+              {/* Terrain avec joueurs positionnés */}
+              {data.lineup.starters.length > 0 && data.lineupFieldSvg && (
+                <View style={styles.fieldContainer}>
+                  <Image 
+                    src={`data:image/svg+xml;base64,${Buffer.from(data.lineupFieldSvg).toString('base64')}`}
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                </View>
+              )}
+            </View>
             
             {/* Remplaçants */}
             {data.lineup.bench.length > 0 && (
-              <>
+              <View style={styles.benchSection}>
                 <Text style={styles.colTitle}>Remplaçants</Text>
                 {data.lineup.bench.map((p, i) => {
                   const displayNumber = data.temporaryShirtNumbers?.[p.id] || p.number || "-";
@@ -406,9 +424,9 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
                     </View>
                   );
                 })}
-              </>
+              </View>
             )}
-          </>
+          </View>
         )}
 
         {data.prep && (hasText(data.prep.instructions) || data.prep.instructions_schema) && (
