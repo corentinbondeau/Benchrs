@@ -51,7 +51,9 @@ export async function POST(
       return forbidden();
     }
 
-    const supabase = createAdminClient();
+     const supabase = createAdminClient();
+
+    console.log("[stats] POST - eventId:", eventId, "teamId:", body.teamId);
 
     // Récupérer l'événement (pour trouver l'adversaire)
     const { data: event, error: eventError } = await supabase
@@ -61,11 +63,14 @@ export async function POST(
       .maybeSingle();
 
     if (eventError || !event) {
+      console.log("[stats] Event not found", { eventError });
       return NextResponse.json(
         { error: "Événement non trouvé" },
         { status: 404 }
       );
     }
+
+    console.log("[stats] Event found:", { id: event.id, opponent: event.opponent, team_id: event.team_id });
 
     // Récupérer les stats de notre équipe
     const ourTeamStats = await getTeamStats(supabase, eventId, body.teamId);
@@ -151,45 +156,7 @@ async function getTeamStats(
   teamId: string
 ): Promise<TeamStats | undefined> {
   try {
-    // 1. Récupérer le championnat actif de notre équipe
-    const { data: championships } = await supabase
-      .from("championships")
-      .select("*")
-      .eq("team_id", teamId)
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (!championships || championships.length === 0) {
-      console.log("[stats] No championship found for team");
-      return undefined;
-    }
-
-    const championship = championships[0];
-
-    // 2. Récupérer tous les matchs du championnat
-    const { data: standingsData } = await supabase
-      .from("championship_standings")
-      .select("*")
-      .eq("championship_id", championship.id);
-
-    console.log("[stats] Championship standings count:", standingsData?.length || 0);
-    console.log("[stats] Championship:", { id: championship.id, name: championship.name });
-
-    if (!standingsData || standingsData.length === 0) {
-      console.log("[stats] No standings found");
-      return undefined;
-    }
-
-    // 3. Convertir en DofaMatch et calculer classement avec resolveStandings
-    const matches = (standingsData as Record<string, unknown>[])
-      .map((row) => toDofaMatchForStandings(row))
-      .filter((m): m is DofaMatch => m !== null);
-
-    const { rows: standings } = resolveStandings(null, matches);
-
-    console.log("[stats] Standings computed:", standings.map((s) => ({ name: s.shortName, played: s.played, points: s.points })));
-
-    // 4. Trouver l'équipe dans le classement par son identité DOFA (ou par nom en fallback)
+    // 1. Récupérer l'équipe pour son nom
     const { data: team } = await supabase
       .from("teams")
       .select("id, name, dofa_cl_no, dofa_team_number")
@@ -197,7 +164,7 @@ async function getTeamStats(
       .single();
 
     if (!team) {
-      console.log("[stats] Team not found");
+      console.log("[stats] Team not found in DB");
       return undefined;
     }
 
@@ -207,20 +174,64 @@ async function getTeamStats(
       dofa_team_number: team.dofa_team_number,
     });
 
-    // D'abord chercher par identité DOFA si disponible
-    let teamStanding = standings.find(
-      (s) => s.clNo === team.dofa_cl_no && s.number === team.dofa_team_number
-    );
+    // 2. Chercher tous les championships de cette équipe
+    const { data: championships } = await supabase
+      .from("championships")
+      .select("*")
+      .eq("team_id", teamId);
 
-    // Si pas trouvé par DOFA, chercher par nom (case-insensitive)
-    if (!teamStanding && team.name) {
-      teamStanding = standings.find(
-        (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
+    if (!championships || championships.length === 0) {
+      console.log("[stats] No championship found for team");
+      return undefined;
+    }
+
+    console.log("[stats] Found championships:", championships.map((c) => ({ id: c.id, name: c.name })));
+
+    // 3. Pour chaque championship, chercher les standings et essayer de trouver notre équipe
+    for (const championship of championships) {
+      const { data: standingsData } = await supabase
+        .from("championship_standings")
+        .select("*")
+        .eq("championship_id", championship.id);
+
+      console.log(
+        `[stats] Championship "${championship.name}": ${standingsData?.length || 0} standings entries`
       );
-      if (teamStanding) {
-        console.log("[stats] Team found by exact name match:", team.name, "=>", teamStanding.shortName);
-      } else {
-        // Fallback: chercher si le nom contient ou est contenu (plus flexible)
+
+      if (!standingsData || standingsData.length === 0) {
+        continue;
+      }
+
+      // Convertir en DofaMatch et calculer classement
+      const matches = (standingsData as Record<string, unknown>[])
+        .map((row) => toDofaMatchForStandings(row))
+        .filter((m): m is DofaMatch => m !== null);
+
+      const { rows: standings } = resolveStandings(null, matches);
+
+      console.log(
+        `[stats] Standings for "${championship.name}":`,
+        standings.map((s) => ({ name: s.shortName, played: s.played, points: s.points }))
+      );
+
+      // Essayer de trouver notre équipe dans ce classement
+      // D'abord par DOFA
+      let teamStanding = standings.find(
+        (s) => s.clNo === team.dofa_cl_no && s.number === team.dofa_team_number
+      );
+
+      // Puis par nom exact
+      if (!teamStanding) {
+        teamStanding = standings.find(
+          (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
+        );
+        if (teamStanding) {
+          console.log("[stats] Team found by exact name match:", team.name, "=>", teamStanding.shortName);
+        }
+      }
+
+      // Puis par nom partiel
+      if (!teamStanding) {
         const teamNameUpper = team.name.toUpperCase();
         teamStanding = standings.find(
           (s) =>
@@ -231,28 +242,26 @@ async function getTeamStats(
           console.log("[stats] Team found by partial name match:", team.name, "=>", teamStanding.shortName);
         }
       }
+
+      if (teamStanding) {
+        console.log("[stats] ✓ Team stats found in championship:", championship.name);
+        return {
+          rank: undefined,
+          points: teamStanding.points,
+          played: teamStanding.played,
+          won: teamStanding.won,
+          drawn: teamStanding.drawn,
+          lost: teamStanding.lost,
+          goals_for: teamStanding.goalsFor,
+          goals_against: teamStanding.goalsAgainst,
+        };
+      }
+
+      console.log("[stats] Team not found in standings of championship:", championship.name);
     }
 
-    if (!teamStanding) {
-      console.log("[stats] Team not found in standings:", {
-        name: team.name,
-        dofa_cl_no: team.dofa_cl_no,
-        dofa_team_number: team.dofa_team_number,
-        availableTeams: standings.map((s) => ({ name: s.shortName, clNo: s.clNo, number: s.number })),
-      });
-      return undefined;
-    }
-
-    return {
-      rank: undefined,
-      points: teamStanding.points,
-      played: teamStanding.played,
-      won: teamStanding.won,
-      drawn: teamStanding.drawn,
-      lost: teamStanding.lost,
-      goals_for: teamStanding.goalsFor,
-      goals_against: teamStanding.goalsAgainst,
-    };
+    console.log("[stats] ✗ Team not found in any championship standings");
+    return undefined;
   } catch (error) {
     console.error("[stats] Error in getTeamStats:", error);
     return undefined;
