@@ -156,10 +156,10 @@ async function getTeamStats(
   teamId: string
 ): Promise<TeamStats | undefined> {
   try {
-    // 1. Récupérer l'équipe pour son nom
+    // 1. Récupérer l'équipe, son club et le fff_number du club
     const { data: team } = await supabase
       .from("teams")
-      .select("id, name, dofa_cl_no, dofa_team_number")
+      .select("id, name, club_id, clubs(id, fff_number, name)")
       .eq("id", teamId)
       .single();
 
@@ -168,10 +168,14 @@ async function getTeamStats(
       return undefined;
     }
 
-    console.log("[stats] Looking for team:", {
+    const club = (team as any).clubs || null;
+    const fff_number = club?.fff_number || null;
+
+    console.log("[stats] Team:", {
       name: team.name,
-      dofa_cl_no: team.dofa_cl_no,
-      dofa_team_number: team.dofa_team_number,
+      club_id: team.club_id,
+      club_name: club?.name,
+      fff_number,
     });
 
     // 2. Chercher tous les championships de cette équipe
@@ -215,22 +219,24 @@ async function getTeamStats(
       );
 
       // Essayer de trouver notre équipe dans ce classement
-      // D'abord par DOFA
       let teamStanding = standings.find(
-        (s) => s.clNo === team.dofa_cl_no && s.number === team.dofa_team_number
+        (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
       );
+      if (teamStanding) {
+        console.log("[stats] Team found by exact name match:", team.name, "=>", teamStanding.shortName);
+      }
 
-      // Puis par nom exact
-      if (!teamStanding) {
+      // Sinon par nom du club si disponible
+      if (!teamStanding && club?.name) {
         teamStanding = standings.find(
-          (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
+          (s) => s.shortName.toUpperCase() === club.name.toUpperCase()
         );
         if (teamStanding) {
-          console.log("[stats] Team found by exact name match:", team.name, "=>", teamStanding.shortName);
+          console.log("[stats] Team found by club name match:", club.name, "=>", teamStanding.shortName);
         }
       }
 
-      // Puis par nom partiel
+      // Sinon par nom partiel
       if (!teamStanding) {
         const teamNameUpper = team.name.toUpperCase();
         teamStanding = standings.find(
