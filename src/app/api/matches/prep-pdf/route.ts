@@ -10,6 +10,7 @@ import type { ExerciseSchematic } from "@/types";
 
 /**
  * Génère le SVG du terrain avec les joueurs positionnés
+ * Retourne un data URI base64 prêt pour react-pdf
  */
 function generateFieldSvg(
   starters: Array<{ x: number; y: number; player: { id: string; name: string; number: number | null; captain: boolean }; label: string }>,
@@ -62,7 +63,10 @@ function generateFieldSvg(
   });
 
   svg += `\n  </svg>`;
-  return svg;
+  
+  // Encode en base64 et retourner un data URI
+  const base64 = Buffer.from(svg).toString('base64');
+  return `data:image/svg+xml;base64,${base64}`;
 }
 
 /**

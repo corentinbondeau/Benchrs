@@ -400,15 +400,15 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
             
             <View style={styles.compositionContent}>
-              {/* Terrain avec joueurs positionnés */}
-              {data.lineup.starters.length > 0 && data.lineupFieldSvg && (
-                <View style={styles.fieldContainer}>
-                  <Image 
-                    src={`data:image/svg+xml;base64,${Buffer.from(data.lineupFieldSvg).toString('base64')}`}
-                    style={{ width: "100%", height: "100%" }}
-                  />
-                </View>
-              )}
+            {/* Terrain avec joueurs positionnés */}
+            {data.lineup.starters.length > 0 && data.lineupFieldSvg && (
+              <View style={styles.fieldContainer}>
+                <Image 
+                  src={data.lineupFieldSvg}
+                  style={{ width: "100%", height: "100%" }}
+                />
+              </View>
+            )}
             </View>
             
             {/* Remplaçants */}
