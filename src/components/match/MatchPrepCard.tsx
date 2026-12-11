@@ -632,29 +632,29 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                           if (!player) return null;
                           return (
                             <div key={idx} className="relative">
-                              <button
-                                onClick={() => {
-                                  setEditingBench({
-                                    playerId,
-                                    number: temporaryShirtNumbers[playerId] || player.shirt_number?.toString() || "",
-                                  });
-                                }}
-                                className="w-full flex items-center gap-2 p-3 rounded-lg border-2 border-blue-500 bg-gradient-to-br from-blue-50 to-transparent hover:from-blue-100 transition-colors group text-left"
-                              >
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium truncate">
-                                    {player.first_name} {player.last_name}
-                                  </p>
-                                  <p className="text-xs font-bold text-blue-600">
-                                    #{temporaryShirtNumbers[playerId] || player.shirt_number || "?"}
-                                  </p>
-                                </div>
-                                {!readOnly && (
-                                  <div className="text-lg opacity-70 group-hover:opacity-100 transition-opacity">
-                                    ✏️
-                                  </div>
-                                )}
-                              </button>
+                               <button
+                                 onClick={() => {
+                                   setEditingBench({
+                                     playerId,
+                                     number: temporaryShirtNumbers[playerId] || player.shirt_number?.toString() || "",
+                                   });
+                                 }}
+                                 className="w-full flex items-center gap-2 p-3 rounded-lg border-2 border-[#2563EB] bg-blue-50/50 hover:bg-blue-100/50 transition-colors group text-left"
+                               >
+                                 <div className="flex-1 min-w-0">
+                                   <p className="text-sm font-semibold text-foreground truncate">
+                                     {player.first_name} {player.last_name}
+                                   </p>
+                                   <p className="text-xs font-bold text-[#2563EB]">
+                                     #{temporaryShirtNumbers[playerId] || player.shirt_number || "?"}
+                                   </p>
+                                 </div>
+                                 {!readOnly && (
+                                   <div className="text-lg text-[#2563EB] opacity-70 group-hover:opacity-100 transition-opacity">
+                                     ✏️
+                                   </div>
+                                 )}
+                               </button>
                             </div>
                           );
                         })}
@@ -923,21 +923,21 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           </DialogHeader>
           {editingBench && (
             <div className="space-y-4">
-              <div className="rounded-lg border-2 border-blue-500 bg-gradient-to-br from-blue-50 to-transparent p-4">
+              <div className="rounded-lg border-2 border-[#2563EB] bg-blue-50/50 p-4">
                 {(() => {
                   const player = players.find((p) => p.id === editingBench.playerId);
                   return player ? (
                     <div>
-                      <p className="text-sm font-medium">
+                      <p className="text-sm font-semibold text-[#2563EB]">
                         {player.first_name} {player.last_name}
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">Numéro actuel : #{player.shirt_number || "?"}</p>
+                      <p className="text-xs text-muted-foreground mt-2">Numéro actuel : #{player.shirt_number || "?"}</p>
                     </div>
                   ) : null;
                 })()}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="bench-number">Numéro pour ce match</Label>
+                <Label htmlFor="bench-number" className="text-sm font-semibold">Numéro pour ce match</Label>
                 <Input
                   id="bench-number"
                   type="text"
@@ -948,7 +948,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                     )
                   }
                   placeholder="Ex: 15"
-                  className="text-center text-lg font-bold"
+                  className="text-center text-lg font-bold border-[#2563EB] focus-visible:ring-[#2563EB]"
                 />
               </div>
             </div>
@@ -963,7 +963,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
             </Button>
             <Button
               type="button"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white"
               onClick={() => {
                 if (editingBench) {
                   setTemporaryShirtNumbers((prev) => ({

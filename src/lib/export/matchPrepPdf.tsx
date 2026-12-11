@@ -20,7 +20,7 @@ export interface MatchPrepPdfLineupPlayer {
 
 export interface MatchPrepPdfLineup {
   formationName: string;
-  starters: { label: string; player: MatchPrepPdfLineupPlayer; x: number; y: number }[];
+  starters: { label: string; player: MatchPrepPdfLineupPlayer }[];
   bench: MatchPrepPdfLineupPlayer[];
 }
 
@@ -307,93 +307,40 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
           <>
             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
             
-            {/* Terrain SVG avec positions réelles */}
+            {/* Titulaires */}
             {data.lineup.starters.length > 0 && (
-              <View style={[styles.schematicBox, { backgroundColor: "#2F855A", padding: 0, minHeight: 240 }]}>
-                <svg viewBox="0 0 300 450" style={{ width: "100%", height: "100%", minHeight: 240 }}>
-                  {/* Terrain fond vert */}
-                  <rect width="300" height="450" fill="#2F855A" />
-                  
-                  {/* Lignes du terrain */}
-                  {/* Ligne médiane */}
-                  <line x1="150" y1="0" x2="150" y2="450" stroke="white" strokeWidth="1" opacity="0.4" />
-                  {/* Cercle central */}
-                  <circle cx="150" cy="225" r="40" fill="none" stroke="white" opacity="0.4" strokeWidth="1" />
-                  <circle cx="150" cy="225" r="2" fill="white" opacity="0.4" />
-                  {/* Surfaces de réparation */}
-                  <rect x="30" y="80" width="240" height="100" fill="none" stroke="white" opacity="0.3" strokeWidth="0.5" />
-                  <rect x="30" y="270" width="240" height="100" fill="none" stroke="white" opacity="0.3" strokeWidth="0.5" />
-                  
-                  {/* Joueurs */}
-                  {data.lineup.starters.map((starter, idx) => {
-                    const x = (starter.x / 100) * 300;
-                    const y = (starter.y / 100) * 450;
-                    const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
-                    return (
-                      <g key={idx}>
-                        {/* Cercle du joueur */}
-                        <circle
-                          cx={x}
-                          cy={y}
-                          r="12"
-                          fill="#2563EB"
-                          stroke={starter.player.captain ? "#F4C430" : "white"}
-                          strokeWidth="1.5"
-                        />
-                        {/* Numéro */}
-                        <text
-                          x={x}
-                          y={y}
-                          textAnchor="middle"
-                          dy="0.3em"
-                          fill="white"
-                          fontSize="10"
-                          fontWeight="bold"
-                        >
-                          {displayNumber}
-                        </text>
-                        {/* Nom */}
-                        <text
-                          x={x}
-                          y={y + 20}
-                          textAnchor="middle"
-                          fill="white"
-                          fontSize="6"
-                        >
-                          {starter.player.name.split(" ")[0]}
-                        </text>
-                        {/* Badge capitaine */}
-                        {starter.player.captain && (
-                          <circle cx={x + 9} cy={y - 9} r="5" fill="#F4C430" />
-                        )}
-                      </g>
-                    );
-                  })}
-                </svg>
-              </View>
+              <>
+                <Text style={styles.colTitle}>Titulaires</Text>
+                {data.lineup.starters.map((s, i) => {
+                  const displayNumber = data.temporaryShirtNumbers?.[s.player.id] || s.player.number || "-";
+                  return (
+                    <View key={i} style={[styles.playerRow, i % 2 === 1 ? styles.rowAlt : {}]}>
+                      <Text style={styles.playerPos}>{s.label}</Text>
+                      <Text style={styles.playerNumber}>{displayNumber}</Text>
+                      <Text style={styles.playerName}>
+                        {s.player.name}
+                        {s.player.captain ? <Text style={styles.captain}> (C)</Text> : null}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </>
             )}
             
-            {/* Remplaçants en grille */}
+            {/* Remplaçants */}
             {data.lineup.bench.length > 0 && (
               <>
                 <Text style={styles.colTitle}>Remplaçants</Text>
-                <View style={{ marginBottom: 12 }}>
-                  {data.lineup.bench.map((p, i) => {
-                    const displayNumber = data.temporaryShirtNumbers?.[p.id] || p.number || "-";
-                    return (
-                      <View
-                        key={i}
-                        style={[
-                          styles.playerRow,
-                          { borderLeftWidth: 3, borderLeftColor: "#2563EB", backgroundColor: "#EFF6FF" },
-                        ]}
-                      >
-                        <Text style={styles.playerNumber}>{displayNumber}</Text>
-                        <Text style={styles.playerName}>{p.name}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
+                {data.lineup.bench.map((p, i) => {
+                  const displayNumber = data.temporaryShirtNumbers?.[p.id] || p.number || "-";
+                  return (
+                    <View key={i} style={styles.playerRow}>
+                      <Text style={styles.playerPos}>Banc</Text>
+                      <Text style={styles.playerNumber}>{displayNumber}</Text>
+                      <Text style={styles.playerName}>{p.name}</Text>
+                    </View>
+                  );
+                })}
               </>
             )}
           </>
