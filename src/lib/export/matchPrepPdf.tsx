@@ -39,120 +39,51 @@ export interface MatchPrepPdfData {
 }
 
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
-  // Build text content
-  let lines: string[] = [];
+  // Build simple text content with proper line breaks
+  const lines: string[] = [];
 
-  // Header
-  lines.push(`${data.teamName} vs ${data.opponent || "?"}`);
+  lines.push(data.teamName + " vs " + (data.opponent || "?"));
   lines.push(data.title);
   lines.push("");
-
-  // Match info
-  lines.push("=== MATCH ===");
-  lines.push(`Date: ${data.dateLabel}`);
-  lines.push(`Heure: ${data.timeLabel}`);
-  if (data.meetingTime) lines.push(`RDV: ${data.meetingTime}`);
-  if (data.location) lines.push(`Lieu: ${data.location}`);
+  lines.push("--- MATCH ---");
+  lines.push("Date: " + data.dateLabel);
+  lines.push("Heure: " + data.timeLabel);
+  
+  if (data.meetingTime) {
+    lines.push("RDV: " + data.meetingTime);
+  }
+  if (data.location) {
+    lines.push("Lieu: " + data.location);
+  }
+  
   lines.push("");
-
-  // Composition
-  if (data.lineup) {
-    lines.push("=== COMPOSITION ===");
-    lines.push(`Formation: ${data.lineup.formationName}`);
-    lines.push("");
-    
-    if (data.lineup.starters.length > 0) {
-      lines.push("Titulaires:");
-      data.lineup.starters.forEach((p) => {
-        const num = data.temporaryShirtNumbers?.[p.player.id] !== undefined
-          ? data.temporaryShirtNumbers[p.player.id]
-          : (p.player.number !== null ? String(p.player.number) : "-");
-        const captain = p.player.captain ? " (C)" : "";
-        lines.push(`  ${num}. ${p.player.name}${captain}`);
-      });
-      lines.push("");
-    }
-
-    if (data.lineup.bench.length > 0) {
-      lines.push("Remplaçants:");
-      data.lineup.bench.forEach((p) => {
-        const num = data.temporaryShirtNumbers?.[p.id] !== undefined
-          ? data.temporaryShirtNumbers[p.id]
-          : (p.number !== null ? String(p.number) : "-");
-        const captain = p.captain ? " (C)" : "";
-        lines.push(`  ${num}. ${p.name}${captain}`);
-      });
-      lines.push("");
-    }
-  }
-
-  // Prep
-  if (data.prep) {
-    lines.push("=== PRÉPARATION ===");
-
-    if (data.prep.objectives.length > 0) {
-      lines.push("Objectifs:");
-      data.prep.objectives.forEach((obj: string) => {
-        lines.push(`  • ${obj}`);
-      });
-      lines.push("");
-    }
-
-    if (data.prep.instructions) {
-      lines.push("Consignes tactiques:");
-      lines.push(data.prep.instructions);
-      lines.push("");
-    }
-
-    if (data.prep.opponent_strengths || data.prep.opponent_weaknesses) {
-      lines.push("Analyse adversaire:");
-      if (data.prep.opponent_strengths) {
-        lines.push(`Points forts: ${data.prep.opponent_strengths}`);
-      }
-      if (data.prep.opponent_weaknesses) {
-        lines.push(`Points faibles: ${data.prep.opponent_weaknesses}`);
-      }
-      lines.push("");
-    }
-
-    if (data.prep.set_pieces.length > 0) {
-      lines.push("Coups de pied arrêtés:");
-      data.prep.set_pieces.forEach((sp: MatchPrepPdfSetPiece) => {
-        lines.push(`  ${sp.label}`);
-        if (sp.takers.length > 0) {
-          lines.push(`    Tireurs: ${sp.takers.join(", ")}`);
-        }
-        if (sp.note) {
-          lines.push(`    Note: ${sp.note}`);
-        }
-      });
-      lines.push("");
-    }
-  }
-
-  // Agenda
+  lines.push("--- PLANNING ---");
+  
   if (data.agenda.length > 0) {
-    lines.push("=== PLANNING ===");
     data.agenda.forEach((item) => {
-      lines.push(`${item.time || "—"} : ${item.label}`);
+      lines.push((item.time || "--") + " : " + item.label);
     });
-    lines.push("");
+  } else {
+    lines.push("(Aucun planning)");
   }
-
-  // Checklist
+  
+  lines.push("");
+  lines.push("--- CHECKLIST ---");
+  
   if (data.checklist.length > 0) {
-    lines.push("=== CHECKLIST ===");
     data.checklist.forEach((item) => {
-      lines.push(`☐ ${item}`);
+      lines.push("[ ] " + item);
     });
-    lines.push("");
+  } else {
+    lines.push("(Aucun item)");
   }
+  
+  lines.push("");
+  lines.push("Genere le " + data.exportedAt);
 
-  lines.push(`Généré le ${data.exportedAt}`);
+  const text = lines.join("\r\n");
 
-  const text = lines.join("\n");
-
-  // Create minimal PDF buffer
+  // Create minimal PDF with proper encoding
   const pdfContent = `%PDF-1.4
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
@@ -167,12 +98,13 @@ endobj
 << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>
 endobj
 5 0 obj
-<< /Length ${text.length + 50} >>
+<< /Length ${text.length + 100} >>
 stream
 BT
-/F1 10 Tf
+/F1 11 Tf
 50 750 Td
-(${text.replace(/\(/g, "\\(").replace(/\)/g, "\\)")}) Tj
+0 -15 Td
+(${text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)")}) Tj
 ET
 endstream
 endobj
@@ -187,7 +119,7 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-${text.length + 400}
+${text.length + 450}
 %%EOF`;
 
   return Buffer.from(pdfContent, "utf-8");
