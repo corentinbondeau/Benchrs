@@ -227,9 +227,33 @@ async function getTeamStats(
     }
 
     // 4. Calculer le classement depuis tous les matchs
-    const matches = (standingsData as Record<string, unknown>[])
-      .map((row) => toDofaMatchForStandings(row))
-      .filter((m): m is DofaMatch => m !== null);
+    const allMatches = (standingsData as Record<string, unknown>[])
+      .map((row) => toDofaMatchForStandings(row));
+
+    const matches = allMatches.filter((m): m is DofaMatch => m !== null);
+
+    console.log("[stats] Matches conversion:", {
+      total_standings_rows: standingsData.length,
+      converted_to_matches: matches.length,
+      filtered_out: standingsData.length - matches.length,
+    });
+
+    // Log quelques matchs filtrés pour voir pourquoi
+    const filteredMatches = allMatches
+      .map((m, idx) => ({ match: m, row: standingsData[idx] }))
+      .filter(({ match }) => match === null)
+      .slice(0, 3);
+
+    if (filteredMatches.length > 0) {
+      console.log("[stats] Sample of filtered matches:", filteredMatches.map(({ row }) => ({
+        home_team: row.home_team,
+        home_cl_no: row.home_cl_no,
+        home_team_number: row.home_team_number,
+        away_team: row.away_team,
+        away_cl_no: row.away_cl_no,
+        away_team_number: row.away_team_number,
+      })));
+    }
 
     const { rows: standings } = resolveStandings(null, matches);
 
