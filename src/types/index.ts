@@ -802,7 +802,7 @@ export type MatchSetPieceType = "free_kick_left" | "free_kick_right" | "corner_l
 export interface MatchSetPiece {
   id: string;
   type: MatchSetPieceType;
-  taker_id: string | null;
+  taker_ids: string[];
   note: string;
   schema: ExerciseSchematic | null;
 }

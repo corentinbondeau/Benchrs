@@ -205,7 +205,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
       {
         id: crypto.randomUUID(),
         type: newSetPieceType,
-        taker_id: null,
+        taker_ids: [],
         note: "",
         schema: null,
       },
@@ -219,7 +219,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
       {
         id: crypto.randomUUID(),
         type: template.type as MatchSetPieceType,
-        taker_id: null,
+        taker_ids: [],
         note: template.notes.join("\n"),
         schema: {
           view: "third",
@@ -698,7 +698,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                   <>
                     <p className="text-sm">
                       <span className="text-muted-foreground">Tireur : </span>
-                      {sp.taker_id ? playerName(sp.taker_id) : "Non défini"}
+                      {sp.taker_ids.length > 0 ? sp.taker_ids.map(id => playerName(id)).join(", ") : "Non défini"}
                     </p>
                     <ReadBlock label="Consigne" value={sp.note} />
                     {hasSchema(sp.schema) && <ExerciseSchematicView schema={sp.schema} />}
@@ -706,21 +706,34 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                 ) : (
                   <>
                     <div className="space-y-1.5">
-                      <Label htmlFor={`sp-taker-${sp.id}`} className="text-xs">Tireur</Label>
-                      <select
-                        id={`sp-taker-${sp.id}`}
-                        value={sp.taker_id ?? ""}
-                        onChange={(e) => updateSetPiece(sp.id, { taker_id: e.target.value || null })}
-                        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-                      >
-                        <option value="">— Choisir un joueur —</option>
-                        {players.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.shirt_number != null ? `#${p.shirt_number} ` : ""}
-                            {p.first_name} {p.last_name}
-                          </option>
-                        ))}
-                      </select>
+                      <Label className="text-xs">Tireurs</Label>
+                      <div className="border border-input rounded-md p-2 space-y-2 max-h-48 overflow-y-auto">
+                        {players.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">Aucun joueur</p>
+                        ) : (
+                          players.map((p) => (
+                            <div key={p.id} className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                id={`sp-taker-${sp.id}-${p.id}`}
+                                checked={sp.taker_ids.includes(p.id)}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    updateSetPiece(sp.id, { taker_ids: [...sp.taker_ids, p.id] });
+                                  } else {
+                                    updateSetPiece(sp.id, { taker_ids: sp.taker_ids.filter(id => id !== p.id) });
+                                  }
+                                }}
+                                className="rounded"
+                              />
+                              <label htmlFor={`sp-taker-${sp.id}-${p.id}`} className="text-sm cursor-pointer">
+                                {p.shirt_number != null ? `#${p.shirt_number} ` : ""}
+                                {p.first_name} {p.last_name}
+                              </label>
+                            </div>
+                          ))
+                        )}
+                      </div>
                     </div>
                     <Input
                       value={sp.note}

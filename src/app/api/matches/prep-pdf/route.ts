@@ -88,10 +88,15 @@ export async function POST(req: Request) {
     const setPiecesRaw = Array.isArray(prepRaw?.set_pieces_data)
       ? (prepRaw!.set_pieces_data as {
           type?: string;
-          taker_id?: string | null;
+          taker_id?: string | null; // Ancien format
+          taker_ids?: string[]; // Nouveau format
           note?: string;
           schema?: unknown;
         }[])
+          .map(sp => ({
+            ...sp,
+            taker_ids: sp.taker_ids || (sp.taker_id ? [sp.taker_id] : []),
+          }))
       : [];
 
     interface FormationData {
@@ -110,7 +115,7 @@ export async function POST(req: Request) {
     for (const p of fd?.positions || []) if (p.player_id) idSet.add(p.player_id);
     for (const b of fd?.bench || []) if (b) idSet.add(b);
     if (fd?.captain_id) idSet.add(fd.captain_id);
-    for (const sp of setPiecesRaw) if (sp.taker_id) idSet.add(sp.taker_id);
+    for (const sp of setPiecesRaw) for (const id of sp.taker_ids || []) if (id) idSet.add(id);
 
     let profileMap = new Map<string, { name: string; number: number | null }>();
     if (idSet.size > 0) {
@@ -162,20 +167,6 @@ export async function POST(req: Request) {
         }
       : null;
 
-    const groups = {
-      present: [] as string[],
-      late: [] as string[],
-      absent: [] as string[],
-      pending: [] as string[],
-    };
-    for (const a of attendances) {
-      const label = nameOf(a.user_id);
-      if (!label) continue;
-      if (a.status === "present") groups.present.push(label);
-      else if (a.status === "late") groups.late.push(label);
-      else if (a.status === "pending") groups.pending.push(label);
-      else groups.absent.push(label);
-    }
 
     const eventDate = new Date(event.event_date as string);
     const dateLabel = eventDate.toLocaleDateString("fr-FR", {
@@ -208,7 +199,7 @@ export async function POST(req: Request) {
             opponent_weaknesses: prepRaw.opponent_weaknesses,
             set_pieces: setPiecesRaw.map((sp) => ({
               label: SET_PIECE_LABELS[sp.type || ""] || "Coup de pied arrêté",
-              taker: nameOf(sp.taker_id ?? null),
+              takers: (sp.taker_ids || []).map(id => nameOf(id)),
               note: sp.note || null,
               schema: (sp.schema as ExerciseSchematic | null) ?? null,
             })),
@@ -220,7 +211,6 @@ export async function POST(req: Request) {
         label: a.label,
       })),
       checklist: ((checklistRes.data || []) as { label: string }[]).map((c) => c.label),
-      attendees: groups,
       exportedAt: new Date().toLocaleDateString("fr-FR"),
     };
 

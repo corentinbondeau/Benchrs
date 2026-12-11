@@ -25,7 +25,7 @@ export interface MatchPrepPdfLineup {
 
 export interface MatchPrepPdfSetPiece {
   label: string;
-  taker: string;
+  takers: string[];
   note: string | null;
   schema: ExerciseSchematic | null;
 }
@@ -49,12 +49,6 @@ export interface MatchPrepPdfData {
   lineup: MatchPrepPdfLineup | null;
   agenda: { time: string | null; label: string }[];
   checklist: string[];
-  attendees: {
-    present: string[];
-    late: string[];
-    absent: string[];
-    pending: string[];
-  };
   exportedAt: string;
 }
 
@@ -280,7 +274,6 @@ function AttendeeGroup({
 }
 
 function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
-  const hasAttendees = Object.values(data.attendees).some((arr) => arr.length > 0);
   return (
     <Document>
       <Page size="A4" style={styles.page} wrap>
@@ -388,7 +381,7 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
               <View key={i} style={styles.setPieceCard} wrap={false}>
                 <Text style={styles.setPieceTitle}>{sp.label}</Text>
                 <Text style={{ fontSize: 9, color: "#486581", paddingVertical: 1 }}>
-                  Tireur : {sp.taker || "Non défini"}
+                  Tireurs : {sp.takers.length > 0 ? sp.takers.join(", ") : "Non défini"}
                 </Text>
                 {hasText(sp.note) && <Text style={styles.paragraph}>{sp.note}</Text>}
                 {sp.schema && sp.schema.elements.length > 0 && (
@@ -420,17 +413,6 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
           </>
         )}
 
-        {hasAttendees && (
-          <>
-            <SectionTitle>Convocations</SectionTitle>
-            <AttendeeGroup label="Présents" names={data.attendees.present} color={GREEN} />
-            <AttendeeGroup label="Retards" names={data.attendees.late} color={AMBER} />
-            <AttendeeGroup label="Absents" names={data.attendees.absent} color={RED} />
-            <AttendeeGroup label="En attente" names={data.attendees.pending} color="#718096" />
-          </>
-        )}
-
-        <Text style={styles.footer}>Dossier généré par Benchrs le {data.exportedAt}</Text>
       </Page>
     </Document>
   );
