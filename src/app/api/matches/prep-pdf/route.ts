@@ -177,8 +177,8 @@ export async function POST(req: Request) {
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,
       location: (event.location as string | null) ?? null,
-      prep: null, // TODO: add later
-      lineup, // RÉACTIVÉ - avec affichage simple de la liste
+      prep: null,
+      lineup: null, // DÉSACTIVÉ - cause lag
       lineupFieldSvg: undefined,
       agenda: ((agendaRes.data || []) as any[]).map((a) => ({
         time: a.agenda_time,
