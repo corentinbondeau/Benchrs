@@ -16,6 +16,7 @@ import {
 } from "@/components/training/ExerciseSchematic";
 import { PitchField } from "@/components/match/PitchField";
 import { PitchSVG } from "@/components/lineup/PitchSVG";
+import { LineupNumberEditor } from "@/components/match/LineupNumberEditor";
 import { SetPieceTemplatePicker } from "@/components/match/SetPieceTemplatePicker";
 import { OpponentComparisonCard, type OpponentComparison } from "@/components/match/OpponentComparisonCard";
 import { MatchStatisticsCard } from "@/components/match/MatchStatisticsCard";
@@ -114,13 +115,15 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
     target: "instructions" | string;
     schema: ExerciseSchematic;
   } | null>(null);
+  const [temporaryShirtNumbers, setTemporaryShirtNumbers] = useState<{ [playerId: string]: string }>({});
+  const [presentPlayers, setPresentPlayers] = useState<string[]>([]);
 
   // Charger les statistiques des équipes
   const { stats: matchStats } = useMatchStatistics(eventId, teamId);
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [prepRes, activePlayers, formationRes, eventRes] = await Promise.all([
+    const [prepRes, activePlayers, formationRes, eventRes, attendancesRes] = await Promise.all([
       supabase.from("match_prep").select("*").eq("event_id", eventId).maybeSingle(),
       fetchTeamActivePlayers(teamId),
       supabase
@@ -131,7 +134,15 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         .eq("is_default", true)
         .maybeSingle(),
       supabase.from("events").select("*").eq("id", eventId).maybeSingle(),
+      supabase
+        .from("attendances")
+        .select("user_id")
+        .eq("event_id", eventId)
+        .eq("status", "present"),
     ]);
+
+    const presentPlayerIds = (attendancesRes.data || []).map((a: { user_id: string }) => a.user_id);
+
     return {
       prep: (prepRes.data as MatchPrep | null) ?? null,
       players: activePlayers.sort(
@@ -139,18 +150,20 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
       ),
       formation: (formationRes.data as Formation | null) ?? null,
       event: (eventRes.data as Event | null) ?? null,
+      presentPlayers: presentPlayerIds,
     };
   }, [eventId, teamId]);
 
   useEffect(() => {
     let cancelled = false;
     load()
-      .then(({ prep, players: loadedPlayers, formation: loadedFormation, event: loadedEvent }) => {
+      .then(({ prep, players: loadedPlayers, formation: loadedFormation, event: loadedEvent, presentPlayers: loadedPresentPlayers }) => {
         if (cancelled) return;
         setForm(toForm(prep));
         setPlayers(loadedPlayers);
         setFormation(loadedFormation);
         setEvent(loadedEvent);
+        setPresentPlayers(loadedPresentPlayers);
 
         // Parse opponent data from event
         if (loadedEvent && loadedEvent.opponent) {
@@ -302,7 +315,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
       const res = await authFetch("/api/matches/prep-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId, eventId }),
+        body: JSON.stringify({ teamId, eventId, temporaryShirtNumbers }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Export impossible");
@@ -574,9 +587,26 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                       })}
                     </svg>
                   </div>
-                  {/* SVG markings (identical to LineupEditor) */}
-                  <PitchSVG />
-                </div>
+                   {/* SVG markings (identical to LineupEditor) */}
+                   <PitchSVG />
+                   {/* Overlay for editable shirt numbers */}
+                   {!readOnly && (
+                     <LineupNumberEditor
+                       positions={positions}
+                       players={players}
+                       temporaryShirtNumbers={temporaryShirtNumbers}
+                       onUpdateNumber={(playerId, number) => {
+                         setTemporaryShirtNumbers((prev) => ({
+                           ...prev,
+                           [playerId]: number,
+                         }));
+                       }}
+                       readOnly={readOnly}
+                       svgWidth={300}
+                       svgHeight={450}
+                     />
+                   )}
+                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground">Formation enregistrée mais sans joueurs assignés</p>
               );
@@ -707,33 +737,35 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                   <>
                     <div className="space-y-1.5">
                       <Label className="text-xs">Tireurs</Label>
-                      <div className="border border-input rounded-md p-2 space-y-2 max-h-48 overflow-y-auto">
-                        {players.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">Aucun joueur</p>
-                        ) : (
-                          players.map((p) => (
-                            <div key={p.id} className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                id={`sp-taker-${sp.id}-${p.id}`}
-                                checked={sp.taker_ids.includes(p.id)}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    updateSetPiece(sp.id, { taker_ids: [...sp.taker_ids, p.id] });
-                                  } else {
-                                    updateSetPiece(sp.id, { taker_ids: sp.taker_ids.filter(id => id !== p.id) });
-                                  }
-                                }}
-                                className="rounded"
-                              />
-                              <label htmlFor={`sp-taker-${sp.id}-${p.id}`} className="text-sm cursor-pointer">
-                                {p.shirt_number != null ? `#${p.shirt_number} ` : ""}
-                                {p.first_name} {p.last_name}
-                              </label>
-                            </div>
-                          ))
-                        )}
-                      </div>
+                       <div className="border border-input rounded-md p-2 space-y-2 max-h-48 overflow-y-auto">
+                         {presentPlayers.length === 0 ? (
+                           <p className="text-sm text-muted-foreground">Aucun joueur présent</p>
+                         ) : (
+                           players
+                             .filter((p) => presentPlayers.includes(p.id))
+                             .map((p) => (
+                               <div key={p.id} className="flex items-center gap-2">
+                                 <input
+                                   type="checkbox"
+                                   id={`sp-taker-${sp.id}-${p.id}`}
+                                   checked={sp.taker_ids.includes(p.id)}
+                                   onChange={(e) => {
+                                     if (e.target.checked) {
+                                       updateSetPiece(sp.id, { taker_ids: [...sp.taker_ids, p.id] });
+                                     } else {
+                                       updateSetPiece(sp.id, { taker_ids: sp.taker_ids.filter(id => id !== p.id) });
+                                     }
+                                   }}
+                                   className="rounded"
+                                 />
+                                 <label htmlFor={`sp-taker-${sp.id}-${p.id}`} className="text-sm cursor-pointer">
+                                   {p.shirt_number != null ? `#${p.shirt_number} ` : ""}
+                                   {p.first_name} {p.last_name}
+                                 </label>
+                               </div>
+                             ))
+                         )}
+                       </div>
                     </div>
                     <Input
                       value={sp.note}

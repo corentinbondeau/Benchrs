@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const teamId = body?.teamId as string | undefined;
   const eventId = body?.eventId as string | undefined;
+  const temporaryShirtNumbers = body?.temporaryShirtNumbers as { [playerId: string]: string } | undefined;
   if (!teamId || !eventId) {
     return NextResponse.json({ error: "teamId et eventId requis" }, { status: 400 });
   }
@@ -141,29 +142,31 @@ export async function POST(req: Request) {
     const lineup: MatchPrepPdfData["lineup"] = formation
       ? {
           formationName: formation.name || "Composition",
-          starters: (fd?.positions || [])
-            .filter((p) => p.player_id && profileMap.has(p.player_id))
-            .map((p) => {
-              const profile = profileMap.get(p.player_id!)!;
-              return {
-                label: p.label || "",
-                player: {
-                  name: profile.name,
-                  number: profile.number,
-                  captain: fd?.captain_id === p.player_id,
-                },
-              };
-            }),
-          bench: (fd?.bench || [])
-            .filter((id): id is string => !!id && profileMap.has(id))
-            .map((id) => {
-              const profile = profileMap.get(id)!;
-              return {
-                name: profile.name,
-                number: profile.number,
-                captain: fd?.captain_id === id,
-              };
-            }),
+           starters: (fd?.positions || [])
+             .filter((p) => p.player_id && profileMap.has(p.player_id))
+             .map((p) => {
+               const profile = profileMap.get(p.player_id!)!;
+               return {
+                 label: p.label || "",
+                 player: {
+                   id: p.player_id!,
+                   name: profile.name,
+                   number: profile.number,
+                   captain: fd?.captain_id === p.player_id,
+                 },
+               };
+             }),
+           bench: (fd?.bench || [])
+             .filter((id): id is string => !!id && profileMap.has(id))
+             .map((id) => {
+               const profile = profileMap.get(id)!;
+               return {
+                 id,
+                 name: profile.name,
+                 number: profile.number,
+                 captain: fd?.captain_id === id,
+               };
+             }),
         }
       : null;
 
@@ -210,9 +213,10 @@ export async function POST(req: Request) {
         time: a.agenda_time,
         label: a.label,
       })),
-      checklist: ((checklistRes.data || []) as { label: string }[]).map((c) => c.label),
-      exportedAt: new Date().toLocaleDateString("fr-FR"),
-    };
+       checklist: ((checklistRes.data || []) as { label: string }[]).map((c) => c.label),
+       exportedAt: new Date().toLocaleDateString("fr-FR"),
+       temporaryShirtNumbers: temporaryShirtNumbers || {},
+     };
 
     const pdfBuffer = await renderMatchPrepPdf(pdfData);
 

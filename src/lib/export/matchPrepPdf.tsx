@@ -12,6 +12,7 @@ const RED = "#C53030";
 const AMBER = "#B7791F";
 
 export interface MatchPrepPdfLineupPlayer {
+  id: string;
   number: number | null;
   name: string;
   captain: boolean;
@@ -50,6 +51,7 @@ export interface MatchPrepPdfData {
   agenda: { time: string | null; label: string }[];
   checklist: string[];
   exportedAt: string;
+  temporaryShirtNumbers?: { [playerId: string]: string };
 }
 
 const styles = StyleSheet.create({
@@ -307,28 +309,35 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
             {data.lineup.starters.length > 0 && (
               <>
                 <Text style={styles.colTitle}>Titulaires</Text>
-                {data.lineup.starters.map((s, i) => (
-                  <View key={i} style={[styles.playerRow, i % 2 === 1 ? styles.rowAlt : {}]}>
-                    <Text style={styles.playerPos}>{s.label}</Text>
-                    <Text style={styles.playerNumber}>{s.player.number ?? "-"}</Text>
-                    <Text style={styles.playerName}>
-                      {s.player.name}
-                      {s.player.captain ? <Text style={styles.captain}> (C)</Text> : null}
-                    </Text>
-                  </View>
-                ))}
+                {data.lineup.starters.map((s, i) => {
+                  const displayNumber =
+                    (data.temporaryShirtNumbers?.[s.player.id] || s.player.number) ?? "-";
+                  return (
+                    <View key={i} style={[styles.playerRow, i % 2 === 1 ? styles.rowAlt : {}]}>
+                      <Text style={styles.playerPos}>{s.label}</Text>
+                      <Text style={styles.playerNumber}>{displayNumber}</Text>
+                      <Text style={styles.playerName}>
+                        {s.player.name}
+                        {s.player.captain ? <Text style={styles.captain}> (C)</Text> : null}
+                      </Text>
+                    </View>
+                  );
+                })}
               </>
             )}
             {data.lineup.bench.length > 0 && (
               <>
                 <Text style={styles.colTitle}>Remplaçants</Text>
-                {data.lineup.bench.map((p, i) => (
-                  <View key={i} style={styles.playerRow}>
-                    <Text style={styles.playerPos}>Banc</Text>
-                    <Text style={styles.playerNumber}>{p.number ?? "-"}</Text>
-                    <Text style={styles.playerName}>{p.name}</Text>
-                  </View>
-                ))}
+                {data.lineup.bench.map((p, i) => {
+                  const displayNumber = (data.temporaryShirtNumbers?.[p.id] || p.number) ?? "-";
+                  return (
+                    <View key={i} style={styles.playerRow}>
+                      <Text style={styles.playerPos}>Banc</Text>
+                      <Text style={styles.playerNumber}>{displayNumber}</Text>
+                      <Text style={styles.playerName}>{p.name}</Text>
+                    </View>
+                  );
+                })}
               </>
             )}
           </>
