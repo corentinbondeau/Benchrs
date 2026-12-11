@@ -1,4 +1,5 @@
 import "server-only";
+// @ts-ignore - pdfkit n'a pas de types stricts
 import PDFDocument from "pdfkit";
 
 // Type definitions
