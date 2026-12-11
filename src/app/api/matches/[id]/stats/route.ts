@@ -156,21 +156,7 @@ async function getTeamStats(
   teamId: string
 ): Promise<TeamStats | undefined> {
   try {
-    // 1. Récupérer le nom de notre équipe
-    const { data: team } = await supabase
-      .from("teams")
-      .select("name")
-      .eq("id", teamId)
-      .single();
-
-    if (!team) {
-      console.log("[stats] Team not found in DB");
-      return undefined;
-    }
-
-    console.log("[stats] Looking for team:", team.name);
-
-    // 2. Récupérer le championship de notre équipe
+    // 1. Récupérer le championship de notre équipe avec l'identité DOFA
     const { data: championships } = await supabase
       .from("championships")
       .select("*")
@@ -187,22 +173,60 @@ async function getTeamStats(
     console.log("[stats] Championship:", {
       id: championship.id,
       name: championship.name,
+      dofa_cl_no: championship.dofa_cl_no,
+      dofa_team_number: championship.dofa_team_number,
     });
 
-    // 3. Récupérer tous les matchs du championnat
+    // 2. Récupérer TOUS les matchs du championnat
     const { data: standingsData } = await supabase
       .from("championship_standings")
       .select("*")
       .eq("championship_id", championship.id);
-
-    console.log("[stats] Championship standings count:", standingsData?.length || 0);
 
     if (!standingsData || standingsData.length === 0) {
       console.log("[stats] No standings found");
       return undefined;
     }
 
-    // 4. Convertir en DofaMatch et calculer classement
+    console.log("[stats] Championship standings count:", standingsData.length);
+
+    // 3. Chercher le nom exact de notre équipe en regardant tous les matchs
+    // Notre équipe est soit en home soit en away
+    let ourTeamName: string | undefined;
+
+    for (const row of standingsData) {
+      if (
+        row.home_cl_no === championship.dofa_cl_no &&
+        row.home_team_number === championship.dofa_team_number
+      ) {
+        ourTeamName = row.home_team as string;
+        console.log("[stats] Found our team as HOME:", ourTeamName);
+        break;
+      }
+      if (
+        row.away_cl_no === championship.dofa_cl_no &&
+        row.away_team_number === championship.dofa_team_number
+      ) {
+        ourTeamName = row.away_team as string;
+        console.log("[stats] Found our team as AWAY:", ourTeamName);
+        break;
+      }
+    }
+
+    if (!ourTeamName) {
+      console.log("[stats] Team name not found in standings", {
+        dofa_cl_no: championship.dofa_cl_no,
+        dofa_team_number: championship.dofa_team_number,
+        sample_home_teams: standingsData.slice(0, 3).map((s) => ({
+          home_team: s.home_team,
+          home_cl_no: s.home_cl_no,
+          home_team_number: s.home_team_number,
+        })),
+      });
+      return undefined;
+    }
+
+    // 4. Calculer le classement depuis tous les matchs
     const matches = (standingsData as Record<string, unknown>[])
       .map((row) => toDofaMatchForStandings(row))
       .filter((m): m is DofaMatch => m !== null);
@@ -214,24 +238,14 @@ async function getTeamStats(
       standings.map((s) => ({ name: s.shortName, played: s.played, points: s.points }))
     );
 
-    // 5. Chercher notre équipe par nom (exact puis partial)
-    let teamStanding = standings.find(
-      (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
+    // 5. Chercher notre équipe par le nom exact trouvé
+    const teamStanding = standings.find(
+      (s) => s.shortName === ourTeamName
     );
 
     if (!teamStanding) {
-      // Partial match
-      const teamNameUpper = team.name.toUpperCase();
-      teamStanding = standings.find(
-        (s) => 
-          s.shortName.toUpperCase().includes(teamNameUpper) ||
-          teamNameUpper.includes(s.shortName.toUpperCase())
-      );
-    }
-
-    if (!teamStanding) {
       console.log("[stats] Team not found in standings:", {
-        team_name: team.name,
+        ourTeamName,
         availableTeams: standings.map((s) => ({ name: s.shortName, clNo: s.clNo, number: s.number })),
       });
       return undefined;
