@@ -156,7 +156,21 @@ async function getTeamStats(
   teamId: string
 ): Promise<TeamStats | undefined> {
   try {
-    // 1. Récupérer le championship de notre équipe avec l'identité DOFA
+    // 1. Récupérer le nom de notre équipe
+    const { data: team } = await supabase
+      .from("teams")
+      .select("name")
+      .eq("id", teamId)
+      .single();
+
+    if (!team) {
+      console.log("[stats] Team not found in DB");
+      return undefined;
+    }
+
+    console.log("[stats] Looking for team:", team.name);
+
+    // 2. Récupérer le championship de notre équipe
     const { data: championships } = await supabase
       .from("championships")
       .select("*")
@@ -173,11 +187,9 @@ async function getTeamStats(
     console.log("[stats] Championship:", {
       id: championship.id,
       name: championship.name,
-      dofa_cl_no: championship.dofa_cl_no,
-      dofa_team_number: championship.dofa_team_number,
     });
 
-    // 2. Récupérer tous les matchs du championnat
+    // 3. Récupérer tous les matchs du championnat
     const { data: standingsData } = await supabase
       .from("championship_standings")
       .select("*")
@@ -190,7 +202,7 @@ async function getTeamStats(
       return undefined;
     }
 
-    // 3. Convertir en DofaMatch et calculer classement
+    // 4. Convertir en DofaMatch et calculer classement
     const matches = (standingsData as Record<string, unknown>[])
       .map((row) => toDofaMatchForStandings(row))
       .filter((m): m is DofaMatch => m !== null);
@@ -202,34 +214,24 @@ async function getTeamStats(
       standings.map((s) => ({ name: s.shortName, played: s.played, points: s.points }))
     );
 
-    // 4. Trouver notre équipe dans le classement par son identité DOFA
+    // 5. Chercher notre équipe par nom (exact puis partial)
     let teamStanding = standings.find(
-      (s) => s.clNo === championship.dofa_cl_no && s.number === championship.dofa_team_number
+      (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
     );
 
-    if (!teamStanding && championship.dofa_cl_no && championship.dofa_team_number) {
-      console.log("[stats] DOFA identity provided but team not found, trying fallback...");
-    }
-
-    // Fallback : si l'identité DOFA ne marche pas, chercher par le nom du championship
-    if (!teamStanding && championship.name) {
-      const championshipNameUpper = championship.name.toUpperCase();
+    if (!teamStanding) {
+      // Partial match
+      const teamNameUpper = team.name.toUpperCase();
       teamStanding = standings.find(
         (s) => 
-          s.shortName.toUpperCase() === championshipNameUpper ||
-          s.shortName.toUpperCase().includes(championshipNameUpper) ||
-          championshipNameUpper.includes(s.shortName.toUpperCase())
+          s.shortName.toUpperCase().includes(teamNameUpper) ||
+          teamNameUpper.includes(s.shortName.toUpperCase())
       );
-      if (teamStanding) {
-        console.log("[stats] Team found by championship name fallback:", championship.name, "=>", teamStanding.shortName);
-      }
     }
 
     if (!teamStanding) {
       console.log("[stats] Team not found in standings:", {
-        dofa_cl_no: championship.dofa_cl_no,
-        dofa_team_number: championship.dofa_team_number,
-        championship_name: championship.name,
+        team_name: team.name,
         availableTeams: standings.map((s) => ({ name: s.shortName, clNo: s.clNo, number: s.number })),
       });
       return undefined;
