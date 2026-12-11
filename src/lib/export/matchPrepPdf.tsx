@@ -1,8 +1,12 @@
 import "server-only";
-// @ts-ignore - pdfkit n'a pas de types stricts
+// @ts-ignore
 import PDFDocument from "pdfkit";
+// @ts-ignore
+import { registerStdFonts } from "pdfkit/standard-fonts";
 
-// Type definitions
+// Enregistre les fonts standard
+registerStdFonts();
+
 export interface MatchPrepPdfLineupPlayer {
   id: string;
   number: number | null;
@@ -42,7 +46,7 @@ export interface MatchPrepPdfData {
 
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 40 });
+    const doc = new PDFDocument({ size: "A4", margin: 40, bufferPages: true });
     const chunks: Buffer[] = [];
 
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -50,13 +54,13 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
     doc.on("error", reject);
 
     // Header
-    doc.fontSize(18).font("Helvetica-Bold").text(data.teamName + " vs " + (data.opponent || "?"), { align: "left" });
-    doc.fontSize(12).font("Helvetica").text(data.title, { align: "left" });
+    doc.fontSize(18).text(data.teamName + " vs " + (data.opponent || "?"), { align: "left" });
+    doc.fontSize(12).text(data.title, { align: "left" });
     doc.moveDown(0.5);
 
     // Match info
-    doc.fontSize(11).font("Helvetica-Bold").text("MATCH", { underline: true });
-    doc.fontSize(10).font("Helvetica");
+    doc.fontSize(11).text("MATCH", { underline: true });
+    doc.fontSize(10);
     doc.text("Date: " + data.dateLabel);
     doc.text("Heure: " + data.timeLabel);
     if (data.meetingTime) doc.text("RDV: " + data.meetingTime);
@@ -64,8 +68,8 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
     doc.moveDown();
 
     // Planning
-    doc.fontSize(11).font("Helvetica-Bold").text("PLANNING", { underline: true });
-    doc.fontSize(10).font("Helvetica");
+    doc.fontSize(11).text("PLANNING", { underline: true });
+    doc.fontSize(10);
     if (data.agenda.length > 0) {
       data.agenda.forEach((item) => {
         doc.text((item.time || "--") + " : " + item.label);
@@ -76,8 +80,8 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
     doc.moveDown();
 
     // Checklist
-    doc.fontSize(11).font("Helvetica-Bold").text("CHECKLIST", { underline: true });
-    doc.fontSize(10).font("Helvetica");
+    doc.fontSize(11).text("CHECKLIST", { underline: true });
+    doc.fontSize(10);
     if (data.checklist.length > 0) {
       data.checklist.forEach((item) => {
         doc.text("[ ] " + item);
@@ -88,7 +92,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
     doc.moveDown();
 
     // Footer
-    doc.fontSize(8).font("Helvetica").fillColor("#999").text("Genere le " + data.exportedAt, { align: "center" });
+    doc.fontSize(8).fillColor("#999").text("Genere le " + data.exportedAt, { align: "center" });
 
     doc.end();
   });
