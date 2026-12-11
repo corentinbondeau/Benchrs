@@ -306,38 +306,63 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
         {data.lineup && (
           <>
             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
+            
+            {/* Terrain SVG avec joueurs */}
             {data.lineup.starters.length > 0 && (
-              <>
-                <Text style={styles.colTitle}>Titulaires</Text>
-                {data.lineup.starters.map((s, i) => {
-                  const displayNumber =
-                    (data.temporaryShirtNumbers?.[s.player.id] || s.player.number) ?? "-";
-                  return (
-                    <View key={i} style={[styles.playerRow, i % 2 === 1 ? styles.rowAlt : {}]}>
-                      <Text style={styles.playerPos}>{s.label}</Text>
-                      <Text style={styles.playerNumber}>{displayNumber}</Text>
-                      <Text style={styles.playerName}>
-                        {s.player.name}
-                        {s.player.captain ? <Text style={styles.captain}> (C)</Text> : null}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </>
+              <View style={[styles.schematicBox, { backgroundColor: "#2F855A", padding: 12, minHeight: 200 }]}>
+                {/* Grille 4x3 simplifiée pour le terrain */}
+                {Array.from({ length: 3 }).map((_, row) => (
+                  <View key={row} style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
+                    {Array.from({ length: 4 }).map((_, col) => {
+                      const idx = row * 4 + col;
+                      const starter = data.lineup?.starters[idx];
+                      if (!starter) return <View key={col} style={{ width: "22%", height: 40, backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 4 }} />;
+                      const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
+                      return (
+                        <View
+                          key={col}
+                          style={{
+                            width: "22%",
+                            height: 40,
+                            backgroundColor: "#2563EB",
+                            borderRadius: 4,
+                            justifyContent: "center",
+                            alignItems: "center",
+                            borderWidth: starter.player.captain ? 2 : 1,
+                            borderColor: starter.player.captain ? "#F4C430" : "white",
+                          }}
+                        >
+                          <Text style={{ color: "white", fontWeight: "bold", fontSize: 12 }}>{displayNumber}</Text>
+                          <Text style={{ color: "white", fontSize: 6, marginTop: 2 }}>{starter.player.name.split(" ")[0]}</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
             )}
+            
+            {/* Remplaçants en grille */}
             {data.lineup.bench.length > 0 && (
               <>
                 <Text style={styles.colTitle}>Remplaçants</Text>
-                {data.lineup.bench.map((p, i) => {
-                  const displayNumber = (data.temporaryShirtNumbers?.[p.id] || p.number) ?? "-";
-                  return (
-                    <View key={i} style={styles.playerRow}>
-                      <Text style={styles.playerPos}>Banc</Text>
-                      <Text style={styles.playerNumber}>{displayNumber}</Text>
-                      <Text style={styles.playerName}>{p.name}</Text>
-                    </View>
-                  );
-                })}
+                <View style={{ marginBottom: 12 }}>
+                  {data.lineup.bench.map((p, i) => {
+                    const displayNumber = data.temporaryShirtNumbers?.[p.id] || p.number || "-";
+                    return (
+                      <View
+                        key={i}
+                        style={[
+                          styles.playerRow,
+                          { borderLeftWidth: 3, borderLeftColor: "#2563EB", backgroundColor: "#EFF6FF" },
+                        ]}
+                      >
+                        <Text style={styles.playerNumber}>{displayNumber}</Text>
+                        <Text style={styles.playerName}>{p.name}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
               </>
             )}
           </>

@@ -14,6 +14,13 @@ import {
   ExerciseSchematicDialog,
   ExerciseSchematicView,
 } from "@/components/training/ExerciseSchematic";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { PitchField } from "@/components/match/PitchField";
 import { PitchSVG } from "@/components/lineup/PitchSVG";
 import { LineupNumberEditor } from "@/components/match/LineupNumberEditor";
@@ -117,6 +124,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
   } | null>(null);
   const [temporaryShirtNumbers, setTemporaryShirtNumbers] = useState<{ [playerId: string]: string }>({});
   const [presentPlayers, setPresentPlayers] = useState<string[]>([]);
+  const [editingBench, setEditingBench] = useState<{ playerId: string; number: string } | null>(null);
 
   // Charger les statistiques des équipes
   const { stats: matchStats } = useMatchStatistics(eventId, teamId);
@@ -531,82 +539,129 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
             </Label>
             {(() => {
               const positions = formation.formation_data?.positions ?? [];
+              const bench = formation.formation_data?.bench ?? [];
+              const captainId = formation.formation_data?.captain_id;
+              
               return positions.length > 0 ? (
-                <div className="relative aspect-[2/3] rounded-lg shadow-lg overflow-hidden bg-green-700 max-w-xs mx-auto">
-                  {/* Affiche les joueurs sur le terrain */}
-                  <div className="absolute inset-0 w-full h-full">
-                    <svg className="w-full h-full" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
-                      {positions.map((pos, idx) => {
-                        const player = players.find((p) => p.id === pos.player_id);
-                        const x = (pos.x / 100) * 300;
-                        const y = (pos.y / 100) * 450;
-                        const isCaption = pos.player_id === formation.formation_data?.captain_id;
-                        const displayName = player
-                          ? `${player.first_name}${player.last_name ? ' ' + player.last_name.charAt(0) : ''}`
-                          : '?';
-                        return (
-                          <g key={idx}>
-                            {/* Circle for player */}
-                            <circle
-                              cx={x}
-                              cy={y}
-                              r="14"
-                              fill="#3b82f6"
-                              stroke={isCaption ? "#fbbf24" : "white"}
-                              strokeWidth="1.5"
-                            />
-                            {/* Shirt number */}
-                            <text
-                              x={x}
-                              y={y}
-                              textAnchor="middle"
-                              dy="0.3em"
-                              className="font-bold fill-white"
-                              fontSize="10"
-                            >
-                              {player?.shirt_number ?? "?"}
-                            </text>
-                            {/* Player name label below */}
-                            <text
-                              x={x}
-                              y={y + 24}
-                              textAnchor="middle"
-                              className="fill-white"
-                              fontSize="7"
-                            >
-                              {displayName}
-                            </text>
-                            {/* Captain badge */}
-                            {isCaption && (
-                              <circle cx={x + 10} cy={y - 10} r="6" fill="#fbbf24" />
-                            )}
-                            {/* Tooltip on hover */}
-                            <title>{`${player?.first_name} ${player?.last_name || ''} (#${player?.shirt_number ?? '?'})`}</title>
-                          </g>
-                        );
-                      })}
-                    </svg>
+                <div className="space-y-3">
+                  {/* Terrain avec joueurs */}
+                  <div className="relative aspect-[2/3] rounded-lg shadow-lg overflow-hidden bg-green-700 max-w-xs mx-auto">
+                    {/* Affiche les joueurs sur le terrain */}
+                    <div className="absolute inset-0 w-full h-full">
+                      <svg className="w-full h-full" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice">
+                        {positions.map((pos, idx) => {
+                          const player = players.find((p) => p.id === pos.player_id);
+                          const x = (pos.x / 100) * 300;
+                          const y = (pos.y / 100) * 450;
+                          const isCaption = pos.player_id === captainId;
+                          const displayName = player
+                            ? `${player.first_name}${player.last_name ? ' ' + player.last_name.charAt(0) : ''}`
+                            : '?';
+                          return (
+                            <g key={idx}>
+                              {/* Circle for player */}
+                              <circle
+                                cx={x}
+                                cy={y}
+                                r="14"
+                                fill="#3b82f6"
+                                stroke={isCaption ? "#fbbf24" : "white"}
+                                strokeWidth="1.5"
+                              />
+                              {/* Shirt number */}
+                              <text
+                                x={x}
+                                y={y}
+                                textAnchor="middle"
+                                dy="0.3em"
+                                className="font-bold fill-white"
+                                fontSize="10"
+                              >
+                                {player?.shirt_number ?? "?"}
+                              </text>
+                              {/* Player name label below */}
+                              <text
+                                x={x}
+                                y={y + 24}
+                                textAnchor="middle"
+                                className="fill-white"
+                                fontSize="7"
+                              >
+                                {displayName}
+                              </text>
+                              {/* Captain badge */}
+                              {isCaption && (
+                                <circle cx={x + 10} cy={y - 10} r="6" fill="#fbbf24" />
+                              )}
+                              {/* Tooltip on hover */}
+                              <title>{`${player?.first_name} ${player?.last_name || ''} (#${player?.shirt_number ?? '?'})`}</title>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </div>
+                    {/* SVG markings (identical to LineupEditor) */}
+                    <PitchSVG />
+                    {/* Overlay for editable shirt numbers */}
+                    {!readOnly && (
+                      <LineupNumberEditor
+                        positions={positions}
+                        players={players}
+                        temporaryShirtNumbers={temporaryShirtNumbers}
+                        onUpdateNumber={(playerId, number) => {
+                          setTemporaryShirtNumbers((prev) => ({
+                            ...prev,
+                            [playerId]: number,
+                          }));
+                        }}
+                        readOnly={readOnly}
+                        svgWidth={300}
+                        svgHeight={450}
+                      />
+                    )}
                   </div>
-                   {/* SVG markings (identical to LineupEditor) */}
-                   <PitchSVG />
-                   {/* Overlay for editable shirt numbers */}
-                   {!readOnly && (
-                     <LineupNumberEditor
-                       positions={positions}
-                       players={players}
-                       temporaryShirtNumbers={temporaryShirtNumbers}
-                       onUpdateNumber={(playerId, number) => {
-                         setTemporaryShirtNumbers((prev) => ({
-                           ...prev,
-                           [playerId]: number,
-                         }));
-                       }}
-                       readOnly={readOnly}
-                       svgWidth={300}
-                       svgHeight={450}
-                     />
-                   )}
-                 </div>
+
+                  {/* Remplaçants (banc) */}
+                  {bench && bench.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-muted-foreground">Remplaçants</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {bench.map((playerId, idx) => {
+                          if (!playerId) return null;
+                          const player = players.find((p) => p.id === playerId);
+                          if (!player) return null;
+                          return (
+                            <div key={idx} className="relative">
+                              <button
+                                onClick={() => {
+                                  setEditingBench({
+                                    playerId,
+                                    number: temporaryShirtNumbers[playerId] || player.shirt_number?.toString() || "",
+                                  });
+                                }}
+                                className="w-full flex items-center gap-2 p-3 rounded-lg border-2 border-blue-500 bg-gradient-to-br from-blue-50 to-transparent hover:from-blue-100 transition-colors group text-left"
+                              >
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium truncate">
+                                    {player.first_name} {player.last_name}
+                                  </p>
+                                  <p className="text-xs font-bold text-blue-600">
+                                    #{temporaryShirtNumbers[playerId] || player.shirt_number || "?"}
+                                  </p>
+                                </div>
+                                {!readOnly && (
+                                  <div className="text-lg opacity-70 group-hover:opacity-100 transition-opacity">
+                                    ✏️
+                                  </div>
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <p className="text-xs text-muted-foreground">Formation enregistrée mais sans joueurs assignés</p>
               );
@@ -859,6 +914,71 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         onChange={(s) => setSchematicEdit((prev) => (prev ? { ...prev, schema: s } : prev))}
         onSave={saveSchematic}
       />
+
+      {/* Dialog d'édition du numéro des remplaçants */}
+      <Dialog open={!!editingBench} onOpenChange={(open) => !open && setEditingBench(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Modifier le numéro</DialogTitle>
+          </DialogHeader>
+          {editingBench && (
+            <div className="space-y-4">
+              <div className="rounded-lg border-2 border-blue-500 bg-gradient-to-br from-blue-50 to-transparent p-4">
+                {(() => {
+                  const player = players.find((p) => p.id === editingBench.playerId);
+                  return player ? (
+                    <div>
+                      <p className="text-sm font-medium">
+                        {player.first_name} {player.last_name}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">Numéro actuel : #{player.shirt_number || "?"}</p>
+                    </div>
+                  ) : null;
+                })()}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bench-number">Numéro pour ce match</Label>
+                <Input
+                  id="bench-number"
+                  type="text"
+                  value={editingBench.number}
+                  onChange={(e) =>
+                    setEditingBench((prev) =>
+                      prev ? { ...prev, number: e.target.value } : null
+                    )
+                  }
+                  placeholder="Ex: 15"
+                  className="text-center text-lg font-bold"
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter className="flex gap-2 justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingBench(null)}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              onClick={() => {
+                if (editingBench) {
+                  setTemporaryShirtNumbers((prev) => ({
+                    ...prev,
+                    [editingBench.playerId]: editingBench.number,
+                  }));
+                  setEditingBench(null);
+                }
+              }}
+            >
+              Confirmer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
