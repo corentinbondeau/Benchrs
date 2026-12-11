@@ -73,14 +73,28 @@ export async function POST(
     console.log("[stats] Event found:", { id: event.id, opponent: event.opponent, team_id: event.team_id });
 
     // Récupérer les stats de notre équipe
-    const ourTeamStats = await getTeamStats(supabase, eventId, body.teamId);
+    console.log("[stats] Getting team stats for teamId:", body.teamId);
+    let ourTeamStats: TeamStats | undefined;
+    try {
+      ourTeamStats = await getTeamStats(supabase, eventId, body.teamId);
+      console.log("[stats] Team stats retrieved:", ourTeamStats ? "✓" : "✗");
+    } catch (teamStatsError) {
+      console.error("[stats] Error getting team stats:", teamStatsError);
+      ourTeamStats = undefined;
+    }
 
     // Récupérer les stats de l'adversaire (si disponible)
     let opponentTeamStats: TeamStats | undefined;
 
     if (event.opponent) {
       console.log("[stats] Event opponent name:", event.opponent);
-      opponentTeamStats = await getOpponentStats(supabase, event.opponent, body.teamId);
+      try {
+        opponentTeamStats = await getOpponentStats(supabase, event.opponent, body.teamId);
+        console.log("[stats] Opponent stats retrieved:", opponentTeamStats ? "✓" : "✗");
+      } catch (opponentStatsError) {
+        console.error("[stats] Error getting opponent stats:", opponentStatsError);
+        opponentTeamStats = undefined;
+      }
     }
 
     const result: MatchStatisticsDisplay = {
@@ -155,8 +169,10 @@ async function getTeamStats(
   eventId: string,
   teamId: string
 ): Promise<TeamStats | undefined> {
+  console.log("[getTeamStats] Starting with teamId:", teamId);
   try {
     // 1. Récupérer le championship de notre équipe avec l'identité DOFA
+    console.log("[getTeamStats] Fetching championship...");
     const { data: championships } = await supabase
       .from("championships")
       .select("*")
@@ -165,12 +181,12 @@ async function getTeamStats(
       .limit(1);
 
     if (!championships || championships.length === 0) {
-      console.log("[stats] No championship found for team");
+      console.log("[getTeamStats] No championship found for team");
       return undefined;
     }
 
     const championship = championships[0] as any;
-    console.log("[stats] Championship:", {
+    console.log("[getTeamStats] Championship found:", {
       id: championship.id,
       name: championship.name,
       dofa_cl_no: championship.dofa_cl_no,
@@ -178,17 +194,18 @@ async function getTeamStats(
     });
 
     // 2. Récupérer TOUS les matchs du championnat
+    console.log("[getTeamStats] Fetching standings...");
     const { data: standingsData } = await supabase
       .from("championship_standings")
       .select("*")
       .eq("championship_id", championship.id);
 
     if (!standingsData || standingsData.length === 0) {
-      console.log("[stats] No standings found");
+      console.log("[getTeamStats] No standings found");
       return undefined;
     }
 
-    console.log("[stats] Championship standings count:", standingsData.length);
+    console.log("[getTeamStats] Championship standings count:", standingsData.length);
 
     // 3. Chercher le nom exact de notre équipe en regardant tous les matchs
     // Notre équipe est soit en home soit en away
