@@ -125,16 +125,16 @@ export async function POST(
  * Même logique que dans /api/championships/route.ts
  */
 function toDofaMatchForStandings(row: Record<string, unknown>): DofaMatch | null {
-  const homeClNo = row.home_cl_no;
-  const homeNumber = row.home_team_number;
-  const awayClNo = row.away_cl_no;
-  const awayNumber = row.away_team_number;
+  // Accepter les matchs même sans identifiants DOFA (générer des IDs de remplacement)
+  const homeClNo = typeof row.home_cl_no === "number" ? row.home_cl_no : 0;
+  const homeNumber = typeof row.home_team_number === "number" ? row.home_team_number : 0;
+  const awayClNo = typeof row.away_cl_no === "number" ? row.away_cl_no : 0;
+  const awayNumber = typeof row.away_team_number === "number" ? row.away_team_number : 0;
 
+  // Si aucun identifiant du tout, on peut pas créer un match valide
   if (
-    typeof homeClNo !== "number" ||
-    typeof homeNumber !== "number" ||
-    typeof awayClNo !== "number" ||
-    typeof awayNumber !== "number"
+    homeClNo === 0 && homeNumber === 0 &&
+    awayClNo === 0 && awayNumber === 0
   ) {
     return null;
   }
