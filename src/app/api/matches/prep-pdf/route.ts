@@ -167,6 +167,50 @@ export async function POST(req: Request) {
       minute: "2-digit",
     });
 
+    // Build prep object
+    const SET_PIECE_LABELS: Record<string, string> = {
+      free_kick_left: "Coup franc — côté gauche",
+      free_kick_right: "Coup franc — côté droit",
+      corner_left: "Corner — côté gauche",
+      corner_right: "Corner — côté droit",
+    };
+
+    const prepRaw = prepRes.data as any;
+    let prep: MatchPrepPdfData["prep"] = null;
+
+    if (prepRaw) {
+      const setPiecesRaw = Array.isArray(prepRaw.set_pieces_data)
+        ? (prepRaw.set_pieces_data as any[])
+            .map((sp) => ({
+              ...sp,
+              taker_ids: sp.taker_ids || (sp.taker_id ? [sp.taker_id] : []),
+            }))
+        : [];
+
+      const nameOf = (id: string | null | undefined): string => {
+        if (!id) return "";
+        const p = profileMap.get(id);
+        if (!p) return "Joueur";
+        return p.number != null ? `${p.number} - ${p.name}` : p.name;
+      };
+
+      prep = {
+        objectives: Array.isArray(prepRaw.objectives)
+          ? (prepRaw.objectives as unknown[]).filter((o): o is string => typeof o === "string")
+          : [],
+        instructions: prepRaw.instructions || null,
+        instructions_schema: prepRaw.instructions_schema || null,
+        opponent_strengths: prepRaw.opponent_strengths || null,
+        opponent_weaknesses: prepRaw.opponent_weaknesses || null,
+        set_pieces: setPiecesRaw.map((sp) => ({
+          label: SET_PIECE_LABELS[sp.type || ""] || "Coup de pied arrêté",
+          takers: (sp.taker_ids || []).map((id: string) => nameOf(id)),
+          note: sp.note || null,
+          schema: sp.schema || null,
+        })),
+      };
+    }
+
     // Build PDF data
     console.log("[prep-pdf] ✓ Building PDF data...");
     const pdfData: MatchPrepPdfData = {
@@ -177,7 +221,7 @@ export async function POST(req: Request) {
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,
       location: (event.location as string | null) ?? null,
-      prep: null,
+      prep,
       lineup: null, // DÉSACTIVÉ - cause lag
       lineupFieldSvg: undefined,
       agenda: ((agendaRes.data || []) as any[]).map((a) => ({
