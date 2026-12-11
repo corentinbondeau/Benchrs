@@ -7,9 +7,8 @@ import {
   unauthorized,
 } from "@/lib/api-auth";
 import type { MatchStatisticsDisplay, TeamStats, RecentMatch } from "@/types";
-import { fetchPouleStandingsServer, fetchAllPouleMatchesServer } from "@/lib/dofa/server-fetch";
-import { computeStandings } from "@/lib/dofa/standings";
-import { parseDofaMatches } from "@/lib/dofa/parse-matches";
+import { resolveStandings } from "@/lib/dofa";
+import type { DofaMatch } from "@/lib/dofa/parse-matches";
 
 interface StatsRequest {
   eventId: string;
@@ -70,28 +69,20 @@ export async function POST(
 
     // Récupérer les stats de notre équipe
     const ourTeamStats = await getTeamStats(supabase, eventId, body.teamId);
-    const ourRecentMatches = await getRecentMatches(supabase, body.teamId);
 
     // Récupérer les stats de l'adversaire (si disponible)
     let opponentTeamStats: TeamStats | undefined;
-    let opponentRecentMatches: RecentMatch[] | undefined;
 
     if (event.opponent) {
       console.log("[stats] Event opponent name:", event.opponent);
-      const opponentData = await getOpponentStats(
-        supabase,
-        event.opponent,
-        body.teamId
-      );
-      opponentTeamStats = opponentData.stats;
-      opponentRecentMatches = opponentData.recentMatches;
+      opponentTeamStats = await getOpponentStats(supabase, event.opponent, body.teamId);
     }
 
     const result: MatchStatisticsDisplay = {
       our_team: ourTeamStats,
       opponent: opponentTeamStats,
-      our_recent_matches: ourRecentMatches,
-      opponent_recent_matches: opponentRecentMatches,
+      our_recent_matches: [],
+      opponent_recent_matches: [],
       loading: false,
       error: !event.opponent ? "Adversaire non défini" : undefined,
     };
@@ -110,25 +101,57 @@ export async function POST(
  * Récupère les statistiques d'une équipe depuis DOFA (source officielle)
  * Fallback : calcule depuis les matchs du championnat si DOFA indisponible
  */
+/**
+ * Convertit une ligne `championship_standings` en `DofaMatch` pour calcul du classement.
+ * Même logique que dans /api/championships/route.ts
+ */
+function toDofaMatchForStandings(row: Record<string, unknown>): DofaMatch | null {
+  const homeClNo = row.home_cl_no;
+  const homeNumber = row.home_team_number;
+  const awayClNo = row.away_cl_no;
+  const awayNumber = row.away_team_number;
+
+  if (
+    typeof homeClNo !== "number" ||
+    typeof homeNumber !== "number" ||
+    typeof awayClNo !== "number" ||
+    typeof awayNumber !== "number"
+  ) {
+    return null;
+  }
+
+  return {
+    maNo: typeof row.dofa_ma_no === "number" ? row.dofa_ma_no : 0,
+    matchday: typeof row.matchday_number === "number" ? row.matchday_number : null,
+    kickoff: typeof row.kickoff === "string" ? row.kickoff : null,
+    date: typeof row.kickoff === "string" ? row.kickoff : "",
+    homeTeam: {
+      clNo: homeClNo,
+      number: homeNumber,
+      shortName: typeof row.home_team === "string" ? row.home_team : "",
+    },
+    awayTeam: {
+      clNo: awayClNo,
+      number: awayNumber,
+      shortName: typeof row.away_team === "string" ? row.away_team : "",
+    },
+    homeScore: typeof row.home_score === "number" ? row.home_score : null,
+    awayScore: typeof row.away_score === "number" ? row.away_score : null,
+    homeIsForfeit: row.home_is_forfeit === true,
+    awayIsForfeit: row.away_is_forfeit === true,
+    location: null,
+    seemsPostponed: row.postponed === true,
+    status: null,
+  };
+}
+
 async function getTeamStats(
   supabase: ReturnType<typeof createAdminClient>,
   eventId: string,
   teamId: string
 ): Promise<TeamStats | undefined> {
   try {
-    // 1. Récupérer l'event pour le championnat
-    const { data: event } = await supabase
-      .from("events")
-      .select("*")
-      .eq("id", eventId)
-      .single();
-
-    if (!event) {
-      console.log("[stats] Event not found");
-      return undefined;
-    }
-
-    // 2. Récupérer le championnat actif de notre équipe
+    // 1. Récupérer le championnat actif de notre équipe
     const { data: championships } = await supabase
       .from("championships")
       .select("*")
@@ -143,19 +166,7 @@ async function getTeamStats(
 
     const championship = championships[0];
 
-    // 3. Récupérer le nom de notre équipe
-    const { data: team } = await supabase
-      .from("teams")
-      .select("name")
-      .eq("id", teamId)
-      .single();
-
-    if (!team) {
-      console.log("[stats] Team not found");
-      return undefined;
-    }
-
-    // 4. Récupérer les standings du championnat
+    // 2. Récupérer tous les matchs du championnat
     const { data: standingsData } = await supabase
       .from("championship_standings")
       .select("*")
@@ -166,68 +177,43 @@ async function getTeamStats(
       return undefined;
     }
 
-    // 5. Récupérer tous les matchs du championnat pour construire les standings
-    const matches = standingsData.map((row) => ({
-      home: row.home_team,
-      away: row.away_team,
-      home_score: row.home_score,
-      away_score: row.away_score,
-    }));
+    // 3. Convertir en DofaMatch et calculer classement avec resolveStandings
+    const matches = (standingsData as Record<string, unknown>[])
+      .map((row) => toDofaMatchForStandings(row))
+      .filter((m): m is DofaMatch => m !== null);
 
-    // 6. Calculer les stats de notre équipe par son nom
-    let played = 0,
-      won = 0,
-      drawn = 0,
-      lost = 0,
-      goalsFor = 0,
-      goalsAgainst = 0;
+    const { rows: standings } = resolveStandings(null, matches);
 
-    for (const match of matches) {
-      if (!match.home_score && match.home_score !== 0 || !match.away_score && match.away_score !== 0) {
-        // Skip matchs sans score
-        continue;
-      }
+    // 4. Trouver l'équipe dans le classement par son identité DOFA
+    const { data: team } = await supabase
+      .from("teams")
+      .select("id, dofa_cl_no, dofa_team_number")
+      .eq("id", teamId)
+      .single();
 
-      const isHome = match.home?.toUpperCase() === team.name.toUpperCase();
-      const isAway = match.away?.toUpperCase() === team.name.toUpperCase();
-
-      if (!isHome && !isAway) continue;
-
-      played++;
-      const scoreUs = isHome ? match.home_score : match.away_score;
-      const scoreThem = isHome ? match.away_score : match.home_score;
-
-      goalsFor += scoreUs;
-      goalsAgainst += scoreThem;
-
-      if (scoreUs > scoreThem) {
-        won++;
-      } else if (scoreUs === scoreThem) {
-        drawn++;
-      } else {
-        lost++;
-      }
+    if (!team) {
+      console.log("[stats] Team not found");
+      return undefined;
     }
 
-    console.log("[stats] Calculated stats:", {
-      team: team.name,
-      played,
-      won,
-      drawn,
-      lost,
-      goalsFor,
-      goalsAgainst,
-    });
+    const teamStanding = standings.find(
+      (s) => s.clNo === team.dofa_cl_no && s.number === team.dofa_team_number
+    );
+
+    if (!teamStanding) {
+      console.log("[stats] Team not found in standings");
+      return undefined;
+    }
 
     return {
       rank: undefined,
-      points: won * 3 + drawn,
-      played,
-      won,
-      drawn,
-      lost,
-      goals_for: goalsFor,
-      goals_against: goalsAgainst,
+      points: teamStanding.points,
+      played: teamStanding.played,
+      won: teamStanding.won,
+      drawn: teamStanding.drawn,
+      lost: teamStanding.lost,
+      goals_for: teamStanding.goalsFor,
+      goals_against: teamStanding.goalsAgainst,
     };
   } catch (error) {
     console.error("[stats] Error in getTeamStats:", error);
@@ -238,146 +224,15 @@ async function getTeamStats(
 /**
  * Récupère les 5 derniers matchs d'une équipe depuis le championnat
  */
-async function getRecentMatches(
-  supabase: ReturnType<typeof createAdminClient>,
-  teamId: string
-): Promise<RecentMatch[]> {
-  try {
-    // 1. Chercher le championnat actif de l'équipe
-    const { data: championships } = await supabase
-      .from("championships")
-      .select("*")
-      .eq("team_id", teamId)
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (!championships || championships.length === 0) {
-      return [];
-    }
-
-    const championship = championships[0];
-
-    // 2. Récupérer le nom de notre équipe
-    const { data: team } = await supabase
-      .from("teams")
-      .select("name")
-      .eq("id", teamId)
-      .single();
-
-    if (!team) {
-      return [];
-    }
-
-    console.log("[stats] getRecentMatches - Championship:", {
-      name: championship.name,
-      dofa_cp_no: championship.dofa_cp_no,
-      dofa_phase: championship.dofa_phase,
-      dofa_poule: championship.dofa_poule,
-    });
-
-    // 3. Essayer de récupérer depuis DOFA si identifiants disponibles
-    if (championship.dofa_cp_no && championship.dofa_phase && championship.dofa_poule) {
-      try {
-        const dofaMatches = await fetchAllPouleMatchesServer(
-          championship.dofa_cp_no,
-          championship.dofa_phase,
-          championship.dofa_poule
-        );
-
-        const parsedMatches = parseDofaMatches(dofaMatches);
-
-        // Filtrer les matchs de notre équipe
-        const ourMatches = parsedMatches.filter(
-          (m) =>
-            m.homeTeam.shortName.toUpperCase() === team.name.toUpperCase() ||
-            m.awayTeam.shortName.toUpperCase() === team.name.toUpperCase()
-        );
-
-        // Prendre les 5 derniers (triés par index inversé pour les plus récents)
-        const lastFive = ourMatches.slice(-5);
-
-        return lastFive.map((m) => {
-          const isHome = m.homeTeam.shortName.toUpperCase() === team.name.toUpperCase();
-          const scoreUs = isHome ? m.homeScore : m.awayScore;
-          const scoreThem = isHome ? m.awayScore : m.homeScore;
-          const opponent = isHome ? m.awayTeam.shortName : m.homeTeam.shortName;
-
-          let result: "win" | "draw" | "loss" = "draw";
-          if (scoreUs !== null && scoreThem !== null) {
-            if (scoreUs > scoreThem) result = "win";
-            else if (scoreUs < scoreThem) result = "loss";
-          }
-
-          return {
-            date: m.date || new Date().toISOString(),
-            opponent,
-            our_score: scoreUs ?? 0,
-            their_score: scoreThem ?? 0,
-            result,
-          };
-        });
-      } catch (dofa_error) {
-        console.warn("[stats] Error fetching DOFA recent matches:", dofa_error);
-        // Continuer avec fallback
-      }
-    }
-
-    // 4. Fallback : depuis championship_standings
-    const { data: ourMatches } = await supabase
-      .from("championship_standings")
-      .select("*")
-      .eq("championship_id", championship.id)
-      .order("matchday_number", { ascending: false })
-      .limit(10); // Prendre plus pour filtrer correctement
-
-    if (!ourMatches || ourMatches.length === 0) {
-      return [];
-    }
-
-    // Filtrer que les matchs où notre équipe a joué (home_team OU away_team)
-    const teamMatches = ourMatches.filter(
-      (m) =>
-        (m.home_team?.toUpperCase() === team.name.toUpperCase()) ||
-        (m.away_team?.toUpperCase() === team.name.toUpperCase())
-    );
-
-    // Prendre les 5 derniers
-    return teamMatches
-      .slice(0, 5)
-      .map((m) => {
-        const isHome = m.home_team?.toUpperCase() === team.name.toUpperCase();
-        const scoreUs = isHome ? m.homeScore ?? 0 : m.awayScore ?? 0;
-        const scoreThem = isHome ? m.awayScore ?? 0 : m.homeScore ?? 0;
-        const opponent = isHome ? m.away_team : m.home_team;
-
-        let result: "win" | "draw" | "loss" = "draw";
-        if (scoreUs > scoreThem) result = "win";
-        else if (scoreUs < scoreThem) result = "loss";
-
-        return {
-          date: m.created_at,
-          opponent: opponent ?? "Adversaire inconnu",
-          our_score: scoreUs,
-          their_score: scoreThem,
-          result,
-        };
-      })
-      .reverse(); // Du plus ancien au plus récent
-  } catch (error) {
-    console.error("[stats] getRecentMatches error:", error);
-    return [];
-  }
-}
-
 /**
- * Récupère les statistiques d'une équipe adversaire depuis DOFA (source officielle)
- * + les 5 derniers matchs
+ * Récupère les statistiques d'une équipe adversaire depuis le classement
+ * du championnat actif. Cherche l'équipe par nom.
  */
 async function getOpponentStats(
   supabase: ReturnType<typeof createAdminClient>,
   opponentName: string,
   ourTeamId: string
-): Promise<{ stats?: TeamStats; recentMatches?: RecentMatch[] }> {
+): Promise<TeamStats | undefined> {
   try {
     // 1. Chercher le championnat actif de notre équipe
     const { data: championships } = await supabase
@@ -388,223 +243,52 @@ async function getOpponentStats(
       .limit(1);
 
     if (!championships || championships.length === 0) {
-      return {};
+      console.log("[stats] No championship found for opponent lookup");
+      return undefined;
     }
 
     const championship = championships[0];
 
-    console.log("[stats] getOpponentStats - Championship found:", {
-      id: championship.id,
-      name: championship.name,
-      team_id: championship.team_id,
-      opponentName,
-      has_dofa_identifiers: !!(championship.dofa_cp_no && championship.dofa_phase && championship.dofa_poule),
-      dofa_cp_no: championship.dofa_cp_no,
-      dofa_phase: championship.dofa_phase,
-      dofa_poule: championship.dofa_poule,
-    });
-
-    // 2. Essayer de récupérer les stats depuis DOFA si les identifiants existent
-    let opponentTeamStats: TeamStats | undefined;
-    let recentMatches: RecentMatch[] = [];
-
-    if (championship.dofa_cp_no && championship.dofa_phase && championship.dofa_poule) {
-      try {
-        console.log("[stats] Fetching DOFA standings for opponent", {
-          cpNo: championship.dofa_cp_no,
-          phase: championship.dofa_phase,
-          poule: championship.dofa_poule,
-          opponentName,
-        });
-
-        // Récupérer tous les matchs DOFA
-        const dofaMatches = await fetchAllPouleMatchesServer(
-          championship.dofa_cp_no,
-          championship.dofa_phase,
-          championship.dofa_poule
-        );
-
-        console.log("[stats] DOFA matches fetched:", dofaMatches.length);
-
-        // Parser les matchs
-        const parsedMatches = parseDofaMatches(dofaMatches);
-
-        console.log("[stats] Parsed matches:", parsedMatches.length);
-
-        // Calculer le classement
-        const standings = computeStandings(parsedMatches);
-
-        console.log("[stats] Standings computed for opponent:", standings.map(s => ({ name: s.shortName, played: s.played, points: s.points })));
-
-        // Chercher l'adversaire avec matching strict
-        // 1. D'abord exact (===)
-        let opponentStanding = standings.find(
-          (s) => s.shortName.toUpperCase() === opponentName.toUpperCase()
-        );
-
-        // 2. Si pas trouvé, essayer avec includes (mais moins idéal)
-        if (!opponentStanding) {
-          opponentStanding = standings.find(
-            (s) => s.shortName.toUpperCase().includes(opponentName.toUpperCase())
-          );
-          if (opponentStanding) {
-            console.log("[stats] Found opponent with fuzzy match (includes):", opponentStanding.shortName);
-          }
-        }
-
-        if (opponentStanding) {
-          console.log("[stats] Found opponent in DOFA standings:", opponentStanding);
-          opponentTeamStats = {
-            rank: undefined,
-            points: opponentStanding.points,
-            played: opponentStanding.played,
-            won: opponentStanding.won,
-            drawn: opponentStanding.drawn,
-            lost: opponentStanding.lost,
-            goals_for: opponentStanding.goalsFor,
-            goals_against: opponentStanding.goalsAgainst,
-          };
-        } else {
-          console.log("[stats] Opponent not found in DOFA standings. Looking for:", opponentName, "Available teams:", standings.map(s => s.shortName));
-        }
-
-        // Récupérer les 5 derniers matchs de l'adversaire depuis DOFA
-        const opponentMatches = parsedMatches.filter(
-          (m) =>
-            m.homeTeam.shortName.toUpperCase() === opponentName.toUpperCase() ||
-            m.awayTeam.shortName.toUpperCase() === opponentName.toUpperCase()
-        );
-
-        const lastFive = opponentMatches.slice(-5);
-
-        recentMatches = lastFive.map((m) => {
-          const isHome = m.homeTeam.shortName.toUpperCase() === opponentName.toUpperCase();
-          const scoreFor = isHome ? m.homeScore : m.awayScore;
-          const scoreAgainst = isHome ? m.awayScore : m.homeScore;
-          const opponent = isHome ? m.awayTeam.shortName : m.homeTeam.shortName;
-
-          let result: "win" | "draw" | "loss" = "draw";
-          if (scoreFor !== null && scoreAgainst !== null) {
-            if (scoreFor > scoreAgainst) result = "win";
-            else if (scoreFor < scoreAgainst) result = "loss";
-          }
-
-          return {
-            date: m.date || new Date().toISOString(),
-            opponent,
-            our_score: scoreFor ?? 0,
-            their_score: scoreAgainst ?? 0,
-            result,
-          };
-        });
-      } catch (dofa_error) {
-        console.warn("[stats] Error fetching DOFA standings for opponent:", dofa_error);
-        // Continuer avec le fallback
-      }
-    } else {
-      console.log("[stats] No DOFA identifiers found, skipping DOFA lookup for opponent");
-    }
-
-    // 3. Si DOFA a réussi, retourner directement
-    if (opponentTeamStats) {
-      return {
-        stats: opponentTeamStats,
-        recentMatches: recentMatches.length > 0 ? recentMatches : undefined,
-      };
-    }
-
-    // 4. Fallback : récupérer TOUS les matchs du championnat pour l'historique
-    const { data: allMatches } = await supabase
+    // 2. Récupérer tous les matchs du championnat
+    const { data: standingsData } = await supabase
       .from("championship_standings")
       .select("*")
       .eq("championship_id", championship.id);
 
-    if (!allMatches || allMatches.length === 0) {
-      return { stats: opponentTeamStats };
+    if (!standingsData || standingsData.length === 0) {
+      console.log("[stats] No standings found for opponent lookup");
+      return undefined;
     }
 
-    // 5. Filtrer les matchs de l'adversaire avec comparaison exacte
-    const opponentMatchesDb = allMatches.filter(
-      (match) =>
-        (match.home_team?.toUpperCase() === opponentName.toUpperCase()) ||
-        (match.away_team?.toUpperCase() === opponentName.toUpperCase())
+    // 3. Convertir en DofaMatch et calculer classement
+    const matches = (standingsData as Record<string, unknown>[])
+      .map((row) => toDofaMatchForStandings(row))
+      .filter((m): m is DofaMatch => m !== null);
+
+    const { rows: standings } = resolveStandings(null, matches);
+
+    // 4. Trouver l'adversaire dans le classement par son nom
+    const opponentStanding = standings.find(
+      (s) => s.shortName.toUpperCase() === opponentName.toUpperCase()
     );
 
-    // Dédupliquer les matchs (garder le plus récent si plusieurs versions existent)
-    const uniqueMatches = Array.from(
-      new Map(
-        opponentMatchesDb.map((m) => [
-          `${m.home_team}|${m.away_team}|${m.matchday_number}`,
-          m,
-        ])
-      ).values()
-    ).sort((a, b) => (b.matchday_number || 0) - (a.matchday_number || 0));
-
-    // 6. Calculer les stats depuis les matchs du championnat si DOFA vide ou absent
-    if (uniqueMatches.length > 0) {
-      let won = 0,
-        drawn = 0,
-        lost = 0,
-        goalsFor = 0,
-        goalsAgainst = 0;
-
-      uniqueMatches.forEach((match) => {
-        const isHome = match.home_team?.toUpperCase() === opponentName.toUpperCase();
-        
-        const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
-        const scoreAgainst = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
-
-        goalsFor += scoreFor;
-        goalsAgainst += scoreAgainst;
-
-        if (scoreFor > scoreAgainst) won++;
-        else if (scoreFor === scoreAgainst) drawn++;
-        else lost++;
-      });
-
-      opponentTeamStats = {
-        rank: undefined,
-        points: won * 3 + drawn * 1,
-        played: uniqueMatches.length,
-        won,
-        drawn,
-        lost,
-        goals_for: goalsFor,
-        goals_against: goalsAgainst,
-      };
+    if (!opponentStanding) {
+      console.log("[stats] Opponent not found in standings:", opponentName);
+      return undefined;
     }
 
-    // 7. Prendre les 5 derniers matchs pour l'historique
-    const lastFiveDb = uniqueMatches
-      .slice(0, 5)
-      .sort((a, b) => (a.matchday_number || 0) - (b.matchday_number || 0)); // Du plus ancien au plus récent
-
-    const recentMatchesFb: RecentMatch[] = [];
-    lastFiveDb.forEach((match) => {
-      const isHome = match.home_team?.toUpperCase() === opponentName.toUpperCase();
-      const scoreFor = isHome ? match.home_score ?? 0 : match.away_score ?? 0;
-      const scoreAgainst = isHome ? match.away_score ?? 0 : match.home_score ?? 0;
-      const opponent = isHome ? match.away_team : match.home_team;
-
-      let result: "win" | "draw" | "loss" = "draw";
-      if (scoreFor > scoreAgainst) result = "win";
-      else if (scoreFor < scoreAgainst) result = "loss";
-
-      recentMatchesFb.push({
-        date: match.created_at,
-        opponent: opponent ?? "Adversaire inconnu",
-        our_score: scoreFor,
-        their_score: scoreAgainst,
-        result,
-      });
-    });
-
     return {
-      stats: opponentTeamStats,
-      recentMatches: recentMatchesFb.length > 0 ? recentMatchesFb : undefined,
+      rank: undefined,
+      points: opponentStanding.points,
+      played: opponentStanding.played,
+      won: opponentStanding.won,
+      drawn: opponentStanding.drawn,
+      lost: opponentStanding.lost,
+      goals_for: opponentStanding.goalsFor,
+      goals_against: opponentStanding.goalsAgainst,
     };
   } catch (error) {
     console.error("[stats] getOpponentStats error:", error);
-    return {};
+    return undefined;
   }
 }
