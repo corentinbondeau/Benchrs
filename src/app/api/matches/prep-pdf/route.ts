@@ -330,15 +330,19 @@ export async function POST(req: Request) {
        temporaryShirtNumbers: temporaryShirtNumbers || {},
      };
 
+    console.log("[matches/prep-pdf] pdfData prepared, rendering...");
     const pdfBuffer = await renderMatchPrepPdf(pdfData);
+    console.log("[matches/prep-pdf] PDF rendered, size:", pdfBuffer.length);
 
     return NextResponse.json({
       pdf: `data:application/pdf;base64,${pdfBuffer.toString("base64")}`,
     });
   } catch (e) {
     console.error("[matches/prep-pdf] échec rendu:", e);
+    const errorMessage = e instanceof Error ? e.message : String(e);
+    console.error("[matches/prep-pdf] Error details:", errorMessage);
     return NextResponse.json(
-      { error: "Erreur lors de la génération du PDF" },
+      { error: "Erreur lors de la génération du PDF", details: errorMessage },
       { status: 500 }
     );
   }
