@@ -92,7 +92,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
 
     if (data.prep.objectives.length > 0) {
       lines.push("Objectifs:");
-      data.prep.objectives.forEach((obj) => {
+      data.prep.objectives.forEach((obj: string) => {
         lines.push(`  • ${obj}`);
       });
       lines.push("");
