@@ -12,10 +12,10 @@ import type { ExerciseSchematic } from "@/types";
  * Génère le SVG du terrain avec les joueurs positionnés
  * Retourne un data URI base64 simple (SVG brut)
  */
-async function generateFieldSvg(
+function generateFieldSvg(
   starters: Array<{ x: number; y: number; player: { id: string; name: string; number: number | null; captain: boolean }; label: string }>,
   temporaryShirtNumbers?: { [playerId: string]: string }
-): Promise<string> {
+): string {
   const viewBoxWidth = 300;
   const viewBoxHeight = 450;
 
@@ -64,7 +64,7 @@ async function generateFieldSvg(
 
   svg += `\n  </svg>`;
   
-  // Encode SVG en base64 directement (pas de conversion PNG)
+  // Encode SVG en base64 directement
   const base64 = Buffer.from(svg).toString('base64');
   return `data:image/svg+xml;base64,${base64}`;
 }
@@ -311,7 +311,7 @@ export async function POST(req: Request) {
           }
         : null,
       lineup,
-      lineupFieldSvg: lineup?.starters ? await generateFieldSvg(
+      lineupFieldSvg: lineup?.starters ? generateFieldSvg(
         lineup.starters,
         temporaryShirtNumbers
       ) : undefined,
