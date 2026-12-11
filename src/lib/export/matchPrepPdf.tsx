@@ -395,39 +395,51 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
           </>
         )}
 
-        {data.lineup && (
-          <View style={styles.compositionSection} break>
-            <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
-            
-            <View style={styles.compositionContent}>
-             {/* Terrain avec joueurs positionnés - DESACTIVÉ TEMPORAIREMENT */}
-             {/* {data.lineup.starters.length > 0 && data.lineupFieldSvg && (
-               <View style={styles.fieldContainer}>
-                 <Image 
-                   src={data.lineupFieldSvg}
-                   style={{ width: "100%", height: "100%" }}
-                 />
-               </View>
-             )} */}
-             </View>
-            
-            {/* Remplaçants */}
-            {data.lineup.bench.length > 0 && (
-              <View style={styles.benchSection}>
-                <Text style={styles.colTitle}>Remplaçants</Text>
-                {data.lineup.bench.map((p, i) => {
-                  const displayNumber = data.temporaryShirtNumbers?.[p.id] || p.number || "-";
-                  return (
-                    <View key={i} style={styles.playerRow}>
-                      <Text style={styles.playerNumber}>{displayNumber}</Text>
-                      <Text style={styles.playerName}>{p.name}</Text>
-                    </View>
-                  );
-                })}
+         {data.lineup && (
+           <View style={styles.compositionSection} break>
+             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
+             
+             <View style={styles.compositionContent}>
+              {/* Afficher les joueurs titulaires en liste simple */}
+              {data.lineup.starters.length > 0 && (
+                <View>
+                  <Text style={styles.colTitle}>Titulaires</Text>
+                  {data.lineup.starters.map((p, i) => {
+                    const displayNumber = data.temporaryShirtNumbers?.[p.player.id] || p.player.number || "-";
+                    return (
+                      <View key={i} style={styles.playerRow}>
+                        <Text style={styles.playerNumber}>{displayNumber}</Text>
+                        <Text style={styles.playerName}>
+                          {p.player.name}
+                          {p.player.captain ? " (C)" : ""}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
               </View>
-            )}
-          </View>
-        )}
+             
+             {/* Remplaçants */}
+             {data.lineup.bench.length > 0 && (
+               <View style={styles.benchSection}>
+                 <Text style={styles.colTitle}>Remplaçants</Text>
+                 {data.lineup.bench.map((p, i) => {
+                   const displayNumber = data.temporaryShirtNumbers?.[p.id] || p.number || "-";
+                   return (
+                     <View key={i} style={styles.playerRow}>
+                       <Text style={styles.playerNumber}>{displayNumber}</Text>
+                       <Text style={styles.playerName}>
+                         {p.name}
+                         {p.captain ? " (C)" : ""}
+                       </Text>
+                     </View>
+                   );
+                 })}
+               </View>
+             )}
+           </View>
+         )}
 
         {data.prep && (hasText(data.prep.instructions) || data.prep.instructions_schema) && (
           <>
