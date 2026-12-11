@@ -117,7 +117,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
 
     if (data.prep.set_pieces.length > 0) {
       lines.push("Coups de pied arrêtés:");
-      data.prep.set_pieces.forEach((sp) => {
+      data.prep.set_pieces.forEach((sp: MatchPrepPdfSetPiece) => {
         lines.push(`  ${sp.label}`);
         if (sp.takers.length > 0) {
           lines.push(`    Tireurs: ${sp.takers.join(", ")}`);
