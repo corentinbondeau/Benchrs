@@ -203,14 +203,33 @@ async function getTeamStats(
     );
 
     // 4. Trouver notre équipe dans le classement par son identité DOFA
-    const teamStanding = standings.find(
+    let teamStanding = standings.find(
       (s) => s.clNo === championship.dofa_cl_no && s.number === championship.dofa_team_number
     );
 
+    if (!teamStanding && championship.dofa_cl_no && championship.dofa_team_number) {
+      console.log("[stats] DOFA identity provided but team not found, trying fallback...");
+    }
+
+    // Fallback : si l'identité DOFA ne marche pas, chercher par le nom du championship
+    if (!teamStanding && championship.name) {
+      const championshipNameUpper = championship.name.toUpperCase();
+      teamStanding = standings.find(
+        (s) => 
+          s.shortName.toUpperCase() === championshipNameUpper ||
+          s.shortName.toUpperCase().includes(championshipNameUpper) ||
+          championshipNameUpper.includes(s.shortName.toUpperCase())
+      );
+      if (teamStanding) {
+        console.log("[stats] Team found by championship name fallback:", championship.name, "=>", teamStanding.shortName);
+      }
+    }
+
     if (!teamStanding) {
-      console.log("[stats] Team not found in standings with DOFA identity:", {
+      console.log("[stats] Team not found in standings:", {
         dofa_cl_no: championship.dofa_cl_no,
         dofa_team_number: championship.dofa_team_number,
+        championship_name: championship.name,
         availableTeams: standings.map((s) => ({ name: s.shortName, clNo: s.clNo, number: s.number })),
       });
       return undefined;
