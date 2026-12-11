@@ -209,13 +209,25 @@ async function getTeamStats(
     }
 
     // 4. Fallback : calculer depuis les matchs du championnat si DOFA indisponible
-    const { data: ourMatches } = await supabase
+    const { data: allMatches } = await supabase
       .from("championship_standings")
       .select("*")
-      .eq("championship_id", championship.id)
-      .eq("team_id", teamId);
+      .eq("championship_id", championship.id);
 
-    if (!ourMatches || ourMatches.length === 0) {
+    if (!allMatches || allMatches.length === 0) {
+      console.log("[stats] No matches in championship_standings, returning undefined");
+      return undefined;
+    }
+
+    // Filtrer que les matchs où notre équipe a joué (home_team OU away_team)
+    const ourMatches = allMatches.filter(
+      (m) =>
+        (m.home_team?.toUpperCase() === team.name.toUpperCase()) ||
+        (m.away_team?.toUpperCase() === team.name.toUpperCase())
+    );
+
+    if (ourMatches.length === 0) {
+      console.log("[stats] Team not found in any matches");
       return undefined;
     }
 
