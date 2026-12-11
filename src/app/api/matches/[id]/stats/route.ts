@@ -172,6 +172,9 @@ async function getTeamStats(
       .select("*")
       .eq("championship_id", championship.id);
 
+    console.log("[stats] Championship standings count:", standingsData?.length || 0);
+    console.log("[stats] Championship:", { id: championship.id, name: championship.name });
+
     if (!standingsData || standingsData.length === 0) {
       console.log("[stats] No standings found");
       return undefined;
@@ -183,6 +186,8 @@ async function getTeamStats(
       .filter((m): m is DofaMatch => m !== null);
 
     const { rows: standings } = resolveStandings(null, matches);
+
+    console.log("[stats] Standings computed:", standings.map((s) => ({ name: s.shortName, played: s.played, points: s.points })));
 
     // 4. Trouver l'équipe dans le classement par son identité DOFA (ou par nom en fallback)
     const { data: team } = await supabase
@@ -196,18 +201,35 @@ async function getTeamStats(
       return undefined;
     }
 
+    console.log("[stats] Looking for team:", {
+      name: team.name,
+      dofa_cl_no: team.dofa_cl_no,
+      dofa_team_number: team.dofa_team_number,
+    });
+
     // D'abord chercher par identité DOFA si disponible
     let teamStanding = standings.find(
       (s) => s.clNo === team.dofa_cl_no && s.number === team.dofa_team_number
     );
 
-    // Si pas trouvé par DOFA, chercher par nom
+    // Si pas trouvé par DOFA, chercher par nom (case-insensitive)
     if (!teamStanding && team.name) {
       teamStanding = standings.find(
         (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
       );
       if (teamStanding) {
-        console.log("[stats] Team found by name instead of DOFA:", team.name);
+        console.log("[stats] Team found by exact name match:", team.name, "=>", teamStanding.shortName);
+      } else {
+        // Fallback: chercher si le nom contient ou est contenu (plus flexible)
+        const teamNameUpper = team.name.toUpperCase();
+        teamStanding = standings.find(
+          (s) =>
+            s.shortName.toUpperCase().includes(teamNameUpper) ||
+            teamNameUpper.includes(s.shortName.toUpperCase())
+        );
+        if (teamStanding) {
+          console.log("[stats] Team found by partial name match:", team.name, "=>", teamStanding.shortName);
+        }
       }
     }
 
@@ -216,6 +238,7 @@ async function getTeamStats(
         name: team.name,
         dofa_cl_no: team.dofa_cl_no,
         dofa_team_number: team.dofa_team_number,
+        availableTeams: standings.map((s) => ({ name: s.shortName, clNo: s.clNo, number: s.number })),
       });
       return undefined;
     }
