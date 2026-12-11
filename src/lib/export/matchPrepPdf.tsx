@@ -188,6 +188,44 @@ const styles = StyleSheet.create({
      color: GOLD,
      fontWeight: "bold",
    },
+   fieldContainer: {
+     position: "relative",
+     width: "100%",
+     aspectRatio: "2 / 3",
+     marginBottom: 12,
+     minHeight: 300,
+   },
+   fieldBackground: {
+     position: "absolute",
+     top: 0,
+     left: 0,
+     width: "100%",
+     height: "100%",
+     backgroundColor: GREEN,
+     borderWidth: 1,
+     borderColor: "white",
+   },
+   fieldMidline: {
+     position: "absolute",
+     top: 0,
+     left: "50%",
+     width: 1,
+     height: "100%",
+     backgroundColor: "white",
+     opacity: 0.4,
+   },
+   fieldCircle: {
+     position: "absolute",
+     top: "50%",
+     left: "50%",
+     width: 80,
+     height: 80,
+     borderRadius: 40,
+     borderWidth: 1,
+     borderColor: "white",
+     opacity: 0.4,
+     transform: "translate(-50%, -50%)",
+   },
    compositionGrid: {
      flexDirection: "row",
      flexWrap: "wrap",
@@ -344,26 +382,73 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
           <>
             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
             
-            {/* Titulaires */}
+            {/* Terrain avec joueurs positionnés */}
             {data.lineup.starters.length > 0 && (
-              <>
-                <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
-                <View style={styles.compositionGrid}>
-                  {data.lineup.starters.map((starter, idx) => {
-                    const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
-                    return (
-                      <View key={idx} style={styles.playerCard}>
-                        <Text style={styles.playerCardNumber}>{displayNumber}</Text>
-                        <Text style={styles.playerCardName}>{starter.player.name}</Text>
-                        <Text style={styles.playerCardPosition}>{starter.label}</Text>
-                        {starter.player.captain && (
-                          <Text style={styles.playerCardCaptain}>(C)</Text>
-                        )}
-                      </View>
-                    );
-                  })}
+              <View style={styles.fieldContainer}>
+                {/* Terrain */}
+                <View style={styles.fieldBackground}>
+                  {/* Ligne médiane */}
+                  <View style={styles.fieldMidline} />
+                  {/* Cercle central */}
+                  <View style={styles.fieldCircle} />
                 </View>
-              </>
+                
+                {/* Joueurs positionnés en absolu */}
+                {data.lineup.starters.map((starter, idx) => {
+                  const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
+                  // Convertir x,y (0-100) en pourcentages pour le positionnement
+                  const left = `${starter.x}%`;
+                  const top = `${starter.y}%`;
+                  return (
+                    <View
+                      key={idx}
+                      style={{
+                        position: "absolute",
+                        left,
+                        top,
+                        transform: "translate(-50%, -50%)",
+                      }}
+                    >
+                      {/* Cercle du joueur */}
+                      <View
+                        style={{
+                          width: 24,
+                          height: 24,
+                          borderRadius: 12,
+                          backgroundColor: "#2563EB",
+                          borderWidth: starter.player.captain ? 2 : 1,
+                          borderColor: starter.player.captain ? "#F4C430" : "white",
+                          justifyContent: "center",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 8,
+                            fontWeight: "bold",
+                            color: "white",
+                            textAlign: "center",
+                          }}
+                        >
+                          {displayNumber}
+                        </Text>
+                      </View>
+                      {/* Nom sous le cercle */}
+                      <Text
+                        style={{
+                          fontSize: 6,
+                          color: NAVY,
+                          marginTop: 2,
+                          textAlign: "center",
+                          maxWidth: 50,
+                        }}
+                      >
+                        {starter.player.name.split(" ")[0]}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
             )}
             
             {/* Remplaçants */}
