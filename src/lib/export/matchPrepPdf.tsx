@@ -20,7 +20,7 @@ export interface MatchPrepPdfLineupPlayer {
 
 export interface MatchPrepPdfLineup {
   formationName: string;
-  starters: { label: string; player: MatchPrepPdfLineupPlayer }[];
+  starters: { label: string; player: MatchPrepPdfLineupPlayer; x: number; y: number }[];
   bench: MatchPrepPdfLineupPlayer[];
 }
 
@@ -307,38 +307,69 @@ function MatchPrepPdf({ data }: { data: MatchPrepPdfData }) {
           <>
             <SectionTitle>Composition — {data.lineup.formationName}</SectionTitle>
             
-            {/* Terrain SVG avec joueurs */}
+            {/* Terrain SVG avec positions réelles */}
             {data.lineup.starters.length > 0 && (
-              <View style={[styles.schematicBox, { backgroundColor: "#2F855A", padding: 12, minHeight: 200 }]}>
-                {/* Grille 4x3 simplifiée pour le terrain */}
-                {Array.from({ length: 3 }).map((_, row) => (
-                  <View key={row} style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
-                    {Array.from({ length: 4 }).map((_, col) => {
-                      const idx = row * 4 + col;
-                      const starter = data.lineup?.starters[idx];
-                      if (!starter) return <View key={col} style={{ width: "22%", height: 40, backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 4 }} />;
-                      const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
-                      return (
-                        <View
-                          key={col}
-                          style={{
-                            width: "22%",
-                            height: 40,
-                            backgroundColor: "#2563EB",
-                            borderRadius: 4,
-                            justifyContent: "center",
-                            alignItems: "center",
-                            borderWidth: starter.player.captain ? 2 : 1,
-                            borderColor: starter.player.captain ? "#F4C430" : "white",
-                          }}
+              <View style={[styles.schematicBox, { backgroundColor: "#2F855A", padding: 0, minHeight: 240 }]}>
+                <svg viewBox="0 0 300 450" style={{ width: "100%", height: "100%", minHeight: 240 }}>
+                  {/* Terrain fond vert */}
+                  <rect width="300" height="450" fill="#2F855A" />
+                  
+                  {/* Lignes du terrain */}
+                  {/* Ligne médiane */}
+                  <line x1="150" y1="0" x2="150" y2="450" stroke="white" strokeWidth="1" opacity="0.4" />
+                  {/* Cercle central */}
+                  <circle cx="150" cy="225" r="40" fill="none" stroke="white" opacity="0.4" strokeWidth="1" />
+                  <circle cx="150" cy="225" r="2" fill="white" opacity="0.4" />
+                  {/* Surfaces de réparation */}
+                  <rect x="30" y="80" width="240" height="100" fill="none" stroke="white" opacity="0.3" strokeWidth="0.5" />
+                  <rect x="30" y="270" width="240" height="100" fill="none" stroke="white" opacity="0.3" strokeWidth="0.5" />
+                  
+                  {/* Joueurs */}
+                  {data.lineup.starters.map((starter, idx) => {
+                    const x = (starter.x / 100) * 300;
+                    const y = (starter.y / 100) * 450;
+                    const displayNumber = data.temporaryShirtNumbers?.[starter.player.id] || starter.player.number || "?";
+                    return (
+                      <g key={idx}>
+                        {/* Cercle du joueur */}
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r="12"
+                          fill="#2563EB"
+                          stroke={starter.player.captain ? "#F4C430" : "white"}
+                          strokeWidth="1.5"
+                        />
+                        {/* Numéro */}
+                        <text
+                          x={x}
+                          y={y}
+                          textAnchor="middle"
+                          dy="0.3em"
+                          fill="white"
+                          fontSize="10"
+                          fontWeight="bold"
                         >
-                          <Text style={{ color: "white", fontWeight: "bold", fontSize: 12 }}>{displayNumber}</Text>
-                          <Text style={{ color: "white", fontSize: 6, marginTop: 2 }}>{starter.player.name.split(" ")[0]}</Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                ))}
+                          {displayNumber}
+                        </text>
+                        {/* Nom */}
+                        <text
+                          x={x}
+                          y={y + 20}
+                          textAnchor="middle"
+                          fill="white"
+                          fontSize="6"
+                        >
+                          {starter.player.name.split(" ")[0]}
+                        </text>
+                        {/* Badge capitaine */}
+                        {starter.player.captain && (
+                          <circle cx={x + 9} cy={y - 9} r="5" fill="#F4C430" />
+                        )}
+                      </g>
+                    );
+                  })}
+                </svg>
               </View>
             )}
             

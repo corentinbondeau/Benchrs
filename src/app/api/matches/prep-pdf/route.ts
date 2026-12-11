@@ -100,11 +100,11 @@ export async function POST(req: Request) {
           }))
       : [];
 
-    interface FormationData {
-      positions?: { player_id: string | null; label: string }[];
-      bench?: (string | null)[];
-      captain_id?: string | null;
-    }
+     interface FormationData {
+       positions?: { player_id: string | null; label: string; x?: number; y?: number }[];
+       bench?: (string | null)[];
+       captain_id?: string | null;
+     }
     const formation = formationRes.data as
       | { name: string; formation_data: FormationData }
       | null;
@@ -142,31 +142,33 @@ export async function POST(req: Request) {
     const lineup: MatchPrepPdfData["lineup"] = formation
       ? {
           formationName: formation.name || "Composition",
-           starters: (fd?.positions || [])
-             .filter((p) => p.player_id && profileMap.has(p.player_id))
-             .map((p) => {
-               const profile = profileMap.get(p.player_id!)!;
-               return {
-                 label: p.label || "",
-                 player: {
-                   id: p.player_id!,
-                   name: profile.name,
-                   number: profile.number,
-                   captain: fd?.captain_id === p.player_id,
-                 },
-               };
-             }),
-           bench: (fd?.bench || [])
-             .filter((id): id is string => !!id && profileMap.has(id))
-             .map((id) => {
-               const profile = profileMap.get(id)!;
-               return {
-                 id,
-                 name: profile.name,
-                 number: profile.number,
-                 captain: fd?.captain_id === id,
-               };
-             }),
+          starters: (fd?.positions || [])
+            .filter((p) => p.player_id && profileMap.has(p.player_id))
+            .map((p) => {
+              const profile = profileMap.get(p.player_id!)!;
+              return {
+                label: p.label || "",
+                player: {
+                  id: p.player_id!,
+                  name: profile.name,
+                  number: profile.number,
+                  captain: fd?.captain_id === p.player_id,
+                },
+                x: p.x || 0,
+                y: p.y || 0,
+              };
+            }),
+          bench: (fd?.bench || [])
+            .filter((id): id is string => !!id && profileMap.has(id))
+            .map((id) => {
+              const profile = profileMap.get(id)!;
+              return {
+                id,
+                name: profile.name,
+                number: profile.number,
+                captain: fd?.captain_id === id,
+              };
+            }),
         }
       : null;
 
