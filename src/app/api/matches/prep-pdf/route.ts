@@ -101,7 +101,7 @@ export async function POST(req: Request) {
       : [];
 
      interface FormationData {
-       positions?: { player_id: string | null; label: string }[];
+       positions?: { player_id: string | null; label: string; x?: number; y?: number }[];
        bench?: (string | null)[];
        captain_id?: string | null;
      }
@@ -154,6 +154,8 @@ export async function POST(req: Request) {
                   number: profile.number,
                   captain: fd?.captain_id === p.player_id,
                 },
+                x: p.x || 0,
+                y: p.y || 0,
               };
             }),
           bench: (fd?.bench || [])

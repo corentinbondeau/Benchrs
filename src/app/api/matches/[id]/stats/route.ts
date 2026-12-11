@@ -184,10 +184,10 @@ async function getTeamStats(
 
     const { rows: standings } = resolveStandings(null, matches);
 
-    // 4. Trouver l'équipe dans le classement par son identité DOFA
+    // 4. Trouver l'équipe dans le classement par son identité DOFA (ou par nom en fallback)
     const { data: team } = await supabase
       .from("teams")
-      .select("id, dofa_cl_no, dofa_team_number")
+      .select("id, name, dofa_cl_no, dofa_team_number")
       .eq("id", teamId)
       .single();
 
@@ -196,12 +196,27 @@ async function getTeamStats(
       return undefined;
     }
 
-    const teamStanding = standings.find(
+    // D'abord chercher par identité DOFA si disponible
+    let teamStanding = standings.find(
       (s) => s.clNo === team.dofa_cl_no && s.number === team.dofa_team_number
     );
 
+    // Si pas trouvé par DOFA, chercher par nom
+    if (!teamStanding && team.name) {
+      teamStanding = standings.find(
+        (s) => s.shortName.toUpperCase() === team.name.toUpperCase()
+      );
+      if (teamStanding) {
+        console.log("[stats] Team found by name instead of DOFA:", team.name);
+      }
+    }
+
     if (!teamStanding) {
-      console.log("[stats] Team not found in standings");
+      console.log("[stats] Team not found in standings:", {
+        name: team.name,
+        dofa_cl_no: team.dofa_cl_no,
+        dofa_team_number: team.dofa_team_number,
+      });
       return undefined;
     }
 
