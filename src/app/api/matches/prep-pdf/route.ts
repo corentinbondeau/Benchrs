@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getAuthUser, isTeamCoach } from "@/lib/api-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { renderMatchPrepPdf, type MatchPrepPdfData } from "@/lib/export/matchPrepPdf";
+import { ALL_FORMATIONS } from "@/lib/lineup/formations";
+import type { ExerciseSchematic } from "@/types";
 
 export async function POST(req: Request) {
   try {
@@ -14,6 +16,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     const teamId = body?.teamId as string | undefined;
     const eventId = body?.eventId as string | undefined;
+    const temporaryShirtNumbers = body?.temporaryShirtNumbers as { [playerId: string]: string } | undefined;
 
     if (!teamId || !eventId) {
       return NextResponse.json({ error: "teamId et eventId requis" }, { status: 400 });
@@ -40,15 +43,116 @@ export async function POST(req: Request) {
     }
     console.log("[prep-pdf] ✓ Event found:", event.title);
 
-    // Fetch team name
-    console.log("[prep-pdf] ✓ Fetching team name...");
-    const { data: team } = await admin
-      .from("teams")
-      .select("name")
-      .eq("id", teamId)
-      .maybeSingle();
+    // Fetch team, formation, attendances, prep, agenda, checklist
+    console.log("[prep-pdf] ✓ Fetching related data...");
+    const [teamRes, formationRes, attendRes, prepRes, agendaRes, checklistRes] = await Promise.all([
+      admin.from("teams").select("name").eq("id", teamId).maybeSingle(),
+      admin
+        .from("formations")
+        .select("name, formation_data")
+        .eq("event_id", eventId)
+        .eq("team_id", teamId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      admin
+        .from("attendances")
+        .select("user_id, status")
+        .eq("event_id", eventId)
+        .eq("team_id", teamId),
+      admin.from("match_prep").select("*").eq("event_id", eventId).maybeSingle(),
+      admin
+        .from("match_agenda_items")
+        .select("label, agenda_time, sort_order")
+        .eq("event_id", eventId)
+        .order("sort_order", { ascending: true }),
+      admin
+        .from("match_checklist_items")
+        .select("label, sort_order")
+        .eq("event_id", eventId)
+        .order("sort_order", { ascending: true }),
+    ]);
 
-    console.log("[prep-pdf] ✓ Team found:", team?.name);
+    console.log("[prep-pdf] ✓ Data fetched");
+
+    // Extract formation data
+    interface FormationData {
+      positions?: { player_id: string | null; label: string; x?: number; y?: number }[];
+      bench?: (string | null)[];
+      captain_id?: string | null;
+    }
+    const formation = formationRes.data as { name: string; formation_data: FormationData } | null;
+    const fd = formation?.formation_data;
+
+    // Collect all player IDs
+    const idSet = new Set<string>();
+    for (const a of (attendRes.data || []) as { user_id: string }[]) {
+      if (a.user_id) idSet.add(a.user_id);
+    }
+    for (const p of fd?.positions || []) {
+      if (p.player_id) idSet.add(p.player_id);
+    }
+    for (const b of fd?.bench || []) {
+      if (b) idSet.add(b);
+    }
+    if (fd?.captain_id) idSet.add(fd.captain_id);
+
+    // Fetch profiles
+    console.log("[prep-pdf] ✓ Fetching profiles...");
+    let profileMap = new Map<string, { name: string; number: number | null }>();
+    if (idSet.size > 0) {
+      const { data: profiles } = await admin
+        .from("profiles")
+        .select("id, first_name, last_name, shirt_number")
+        .in("id", Array.from(idSet));
+      profileMap = new Map(
+        (profiles || []).map((p: any) => {
+          const name = `${p.first_name || ""} ${p.last_name || ""}`.trim() || "Joueur";
+          return [p.id, { name, number: (p.shirt_number as number | null) ?? null }];
+        })
+      );
+    }
+    console.log("[prep-pdf] ✓ Profiles loaded:", profileMap.size);
+
+    // Build lineup
+    let lineup: MatchPrepPdfData["lineup"] | null = null;
+    if (formation && fd?.positions) {
+      console.log("[prep-pdf] ✓ Building lineup...");
+      lineup = {
+        formationName: formation.name || "Composition",
+        starters: (fd.positions || [])
+          .filter((p) => p.player_id && profileMap.has(p.player_id))
+          .map((p) => {
+            const profile = profileMap.get(p.player_id!)!;
+            return {
+              label: p.label || "",
+              player: {
+                id: p.player_id!,
+                name: profile.name,
+                number: profile.number,
+                captain: fd?.captain_id === p.player_id,
+              },
+              x: p.x || 50,
+              y: p.y || 50,
+            };
+          }),
+        bench: (fd.bench || [])
+          .filter((id): id is string => !!id && profileMap.has(id))
+          .map((id) => {
+            const profile = profileMap.get(id)!;
+            return {
+              id,
+              name: profile.name,
+              number: profile.number,
+              captain: fd?.captain_id === id,
+            };
+          }),
+      };
+      console.log("[prep-pdf] ✓ Lineup built:", {
+        starters: lineup.starters.length,
+        bench: lineup.bench.length,
+      });
+    }
 
     // Format dates
     const eventDate = new Date(event.event_date as string);
@@ -66,19 +170,23 @@ export async function POST(req: Request) {
     // Build PDF data
     console.log("[prep-pdf] ✓ Building PDF data...");
     const pdfData: MatchPrepPdfData = {
-      teamName: team?.name || "Équipe",
+      teamName: (teamRes.data as any)?.name || "Équipe",
       title: (event.title as string) || "Match",
       opponent: (event.opponent as string | null) ?? null,
       dateLabel,
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,
       location: (event.location as string | null) ?? null,
-      prep: null,
-      lineup: null,
-      agenda: [],
-      checklist: [],
+      prep: null, // TODO: add later
+      lineup,
+      lineupFieldSvg: undefined, // TODO: add SVG later
+      agenda: ((agendaRes.data || []) as any[]).map((a) => ({
+        time: a.agenda_time,
+        label: a.label,
+      })),
+      checklist: ((checklistRes.data || []) as any[]).map((c) => c.label),
       exportedAt: new Date().toLocaleDateString("fr-FR"),
-      temporaryShirtNumbers: {},
+      temporaryShirtNumbers: temporaryShirtNumbers || {},
     };
 
     console.log("[prep-pdf] ✓ Rendering PDF...");
