@@ -7,15 +7,16 @@ import {
 } from "@/lib/export/matchPrepPdf";
 import { ALL_FORMATIONS } from "@/lib/lineup/formations";
 import type { ExerciseSchematic } from "@/types";
+import sharp from "sharp";
 
 /**
  * Génère le SVG du terrain avec les joueurs positionnés
- * Retourne un data URI base64 prêt pour react-pdf
+ * Convertit en PNG base64 pour react-pdf
  */
-function generateFieldSvg(
+async function generateFieldSvg(
   starters: Array<{ x: number; y: number; player: { id: string; name: string; number: number | null; captain: boolean }; label: string }>,
   temporaryShirtNumbers?: { [playerId: string]: string }
-): string {
+): Promise<string> {
   const viewBoxWidth = 300;
   const viewBoxHeight = 450;
 
@@ -64,9 +65,14 @@ function generateFieldSvg(
 
   svg += `\n  </svg>`;
   
-  // Encode en base64 et retourner un data URI
-  const base64 = Buffer.from(svg).toString('base64');
-  return `data:image/svg+xml;base64,${base64}`;
+  // Convertir SVG en PNG avec sharp
+  const pngBuffer = await sharp(Buffer.from(svg))
+    .png()
+    .toBuffer();
+  
+  // Encode en base64 data URI
+  const base64 = pngBuffer.toString('base64');
+  return `data:image/png;base64,${base64}`;
 }
 
 /**
@@ -311,7 +317,7 @@ export async function POST(req: Request) {
           }
         : null,
       lineup,
-      lineupFieldSvg: lineup?.starters ? generateFieldSvg(
+      lineupFieldSvg: lineup?.starters ? await generateFieldSvg(
         lineup.starters,
         temporaryShirtNumbers
       ) : undefined,
