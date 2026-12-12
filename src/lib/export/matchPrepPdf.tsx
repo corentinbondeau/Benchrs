@@ -25,6 +25,7 @@ export interface MatchPrepPdfData {
   teamName: string;
   title: string;
   opponent: string | null;
+  opponentStats?: { gf: number; ga: number; wins: number; draws: number; losses: number } | null;
   dateLabel: string;
   timeLabel: string;
   meetingTime: string | null;
@@ -72,6 +73,39 @@ function escapeText(text: string): string {
     .replace(/\)/g, "\\)");
 }
 
+function buildTerrainASCII(lineup: MatchPrepPdfLineup | null | undefined): string[] {
+  if (!lineup || !lineup.starters || lineup.starters.length === 0) {
+    return [];
+  }
+
+  const lines: string[] = [];
+  lines.push("TERRAIN");
+  lines.push("-----");
+  lines.push("          ADVERSAIRE");
+  lines.push("|--------|--------|--------|");
+  lines.push("|                        |");
+  lines.push("|                        |");
+  
+  // Simple representation avec les 11 joueurs
+  const starters = lineup.starters;
+  let startLine = "|";
+  starters.slice(0, 11).forEach((p, idx) => {
+    const num = String(p.player.number || "?").padStart(2);
+    if (idx % 3 === 0 && idx > 0) startLine += " |";
+    startLine += " " + num + " ";
+  });
+  startLine += " |";
+  lines.push(startLine);
+  
+  lines.push("|                        |");
+  lines.push("|                        |");
+  lines.push("|--------|--------|--------|");
+  lines.push("            NOUS");
+  lines.push("");
+
+  return lines;
+}
+
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
   const lines: string[] = [];
 
@@ -94,6 +128,36 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
   if (data.location) lines.push("Lieu: " + data.location);
   lines.push("");
 
+  // Opponent stats
+  if (data.opponentStats) {
+    lines.push("STATS - " + (data.opponent || "Adversaire"));
+    lines.push("-----");
+    lines.push("Buts marques: " + data.opponentStats.gf);
+    lines.push("Buts encaisses: " + data.opponentStats.ga);
+    lines.push("Victoires: " + data.opponentStats.wins + " | Nuls: " + data.opponentStats.draws + " | Defaites: " + data.opponentStats.losses);
+    lines.push("");
+  }
+
+  // Prep - Objectives
+  if (data.prep && data.prep.objectives && data.prep.objectives.length > 0) {
+    lines.push("OBJECTIFS");
+    lines.push("-----");
+    data.prep.objectives.forEach((obj: string) => {
+      lines.push("* " + obj);
+    });
+    lines.push("");
+  }
+
+  // Prep - Instructions
+  if (data.prep && data.prep.instructions && data.prep.instructions.length > 0) {
+    lines.push("INSTRUCTIONS");
+    lines.push("-----");
+    data.prep.instructions.forEach((instr: string) => {
+      lines.push("* " + instr);
+    });
+    lines.push("");
+  }
+
   // Composition
   if (data.lineup) {
     lines.push("COMPOSITION - " + data.lineup.formationName);
@@ -106,7 +170,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           ? data.temporaryShirtNumbers[p.player.id]
           : (p.player.number !== null ? String(p.player.number) : "-");
         const captain = p.player.captain ? " (C)" : "";
-        lines.push("  " + num + ". " + p.player.name + captain);
+        lines.push("  " + num.padStart(2) + ". " + p.player.name + captain);
       });
       lines.push("");
     }
@@ -118,26 +182,35 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           ? data.temporaryShirtNumbers[p.id]
           : (p.number !== null ? String(p.number) : "-");
         const captain = p.captain ? " (C)" : "";
-        lines.push("  " + num + ". " + p.name + captain);
+        lines.push("  " + num.padStart(2) + ". " + p.name + captain);
       });
       lines.push("");
     }
+
+    // Add terrain ASCII
+    lines.push(...buildTerrainASCII(data.lineup));
   }
 
-  // Prep - Set pieces and takers
+  // Prep - Set pieces and takers (improved layout)
   if (data.prep && data.prep.set_pieces && data.prep.set_pieces.length > 0) {
     lines.push("COUPS DE PIED ARRETES");
     lines.push("-----");
     data.prep.set_pieces.forEach((sp: any) => {
-      lines.push(sp.label + ":");
+      lines.push("[" + sp.label + "]");
       if (sp.takers && sp.takers.length > 0) {
-        lines.push("  Tireurs: " + sp.takers.join(", "));
+        const takerList = sp.takers
+          .map((t: string) => {
+            // Format: "Num - Name" or just "Name"
+            return t;
+          })
+          .join(", ");
+        lines.push("Tireurs: " + takerList);
       }
       if (sp.note) {
-        lines.push("  Note: " + sp.note);
+        lines.push("Note: " + sp.note);
       }
+      lines.push("");
     });
-    lines.push("");
   }
 
   // Planning
@@ -145,7 +218,8 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
     lines.push("PLANNING");
     lines.push("-----");
     data.agenda.forEach((item) => {
-      lines.push((item.time || "--") + " : " + item.label);
+      const time = (item.time || "--").padEnd(5);
+      lines.push(time + " | " + item.label);
     });
     lines.push("");
   }
@@ -185,9 +259,9 @@ endobj
 << /Length ${textLength + 100} >>
 stream
 BT
-/F1 10 Tf
-40 750 Td
-0 -14 Td
+/F1 9 Tf
+35 760 Td
+0 -11 Td
 (${escapeText(text)}) Tj
 ET
 endstream
