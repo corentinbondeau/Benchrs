@@ -1,11 +1,6 @@
 import "server-only";
 // @ts-ignore
 import PDFDocument from "pdfkit";
-// @ts-ignore
-import { registerStdFonts } from "pdfkit/standard-fonts";
-
-// Enregistre les fonts standard
-registerStdFonts();
 
 export interface MatchPrepPdfLineupPlayer {
   id: string;
@@ -46,54 +41,58 @@ export interface MatchPrepPdfData {
 
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 40, bufferPages: true });
-    const chunks: Buffer[] = [];
+    try {
+      const doc = new PDFDocument({ size: "A4", margin: 40, bufferPages: true });
+      const chunks: Buffer[] = [];
 
-    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
+      doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
 
-    // Header
-    doc.fontSize(18).text(data.teamName + " vs " + (data.opponent || "?"), { align: "left" });
-    doc.fontSize(12).text(data.title, { align: "left" });
-    doc.moveDown(0.5);
+      // Header
+      doc.fontSize(18).text(data.teamName + " vs " + (data.opponent || "?"), { align: "left" });
+      doc.fontSize(12).text(data.title, { align: "left" });
+      doc.moveDown(0.5);
 
-    // Match info
-    doc.fontSize(11).text("MATCH", { underline: true });
-    doc.fontSize(10);
-    doc.text("Date: " + data.dateLabel);
-    doc.text("Heure: " + data.timeLabel);
-    if (data.meetingTime) doc.text("RDV: " + data.meetingTime);
-    if (data.location) doc.text("Lieu: " + data.location);
-    doc.moveDown();
+      // Match info
+      doc.fontSize(11).text("MATCH", { underline: true });
+      doc.fontSize(10);
+      doc.text("Date: " + data.dateLabel);
+      doc.text("Heure: " + data.timeLabel);
+      if (data.meetingTime) doc.text("RDV: " + data.meetingTime);
+      if (data.location) doc.text("Lieu: " + data.location);
+      doc.moveDown();
 
-    // Planning
-    doc.fontSize(11).text("PLANNING", { underline: true });
-    doc.fontSize(10);
-    if (data.agenda.length > 0) {
-      data.agenda.forEach((item) => {
-        doc.text((item.time || "--") + " : " + item.label);
-      });
-    } else {
-      doc.text("(Aucun planning)");
+      // Planning
+      doc.fontSize(11).text("PLANNING", { underline: true });
+      doc.fontSize(10);
+      if (data.agenda.length > 0) {
+        data.agenda.forEach((item) => {
+          doc.text((item.time || "--") + " : " + item.label);
+        });
+      } else {
+        doc.text("(Aucun planning)");
+      }
+      doc.moveDown();
+
+      // Checklist
+      doc.fontSize(11).text("CHECKLIST", { underline: true });
+      doc.fontSize(10);
+      if (data.checklist.length > 0) {
+        data.checklist.forEach((item) => {
+          doc.text("[ ] " + item);
+        });
+      } else {
+        doc.text("(Aucun item)");
+      }
+      doc.moveDown();
+
+      // Footer
+      doc.fontSize(8).fillColor("#999").text("Genere le " + data.exportedAt, { align: "center" });
+
+      doc.end();
+    } catch (error) {
+      reject(error);
     }
-    doc.moveDown();
-
-    // Checklist
-    doc.fontSize(11).text("CHECKLIST", { underline: true });
-    doc.fontSize(10);
-    if (data.checklist.length > 0) {
-      data.checklist.forEach((item) => {
-        doc.text("[ ] " + item);
-      });
-    } else {
-      doc.text("(Aucun item)");
-    }
-    doc.moveDown();
-
-    // Footer
-    doc.fontSize(8).fillColor("#999").text("Genere le " + data.exportedAt, { align: "center" });
-
-    doc.end();
   });
 }
