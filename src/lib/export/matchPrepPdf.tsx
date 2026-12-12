@@ -75,37 +75,94 @@ function escapeText(text: string): string {
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
   const lines: string[] = [];
 
+  // Header
+  lines.push("=====================================");
   lines.push(data.teamName + " vs " + (data.opponent || "?"));
+  lines.push("=====================================");
+  lines.push("");
+
+  // Title
   lines.push(data.title);
   lines.push("");
-  lines.push("--- MATCH ---");
+
+  // Match info
+  lines.push("MATCH");
+  lines.push("-----");
   lines.push("Date: " + data.dateLabel);
   lines.push("Heure: " + data.timeLabel);
   if (data.meetingTime) lines.push("RDV: " + data.meetingTime);
   if (data.location) lines.push("Lieu: " + data.location);
   lines.push("");
-  
-  lines.push("--- PLANNING ---");
+
+  // Composition
+  if (data.lineup) {
+    lines.push("COMPOSITION - " + data.lineup.formationName);
+    lines.push("-----");
+    
+    if (data.lineup.starters.length > 0) {
+      lines.push("Titulaires:");
+      data.lineup.starters.forEach((p) => {
+        const num = data.temporaryShirtNumbers?.[p.player.id] !== undefined
+          ? data.temporaryShirtNumbers[p.player.id]
+          : (p.player.number !== null ? String(p.player.number) : "-");
+        const captain = p.player.captain ? " (C)" : "";
+        lines.push("  " + num + ". " + p.player.name + captain);
+      });
+      lines.push("");
+    }
+
+    if (data.lineup.bench.length > 0) {
+      lines.push("Remplacants:");
+      data.lineup.bench.forEach((p) => {
+        const num = data.temporaryShirtNumbers?.[p.id] !== undefined
+          ? data.temporaryShirtNumbers[p.id]
+          : (p.number !== null ? String(p.number) : "-");
+        const captain = p.captain ? " (C)" : "";
+        lines.push("  " + num + ". " + p.name + captain);
+      });
+      lines.push("");
+    }
+  }
+
+  // Prep - Set pieces and takers
+  if (data.prep && data.prep.set_pieces && data.prep.set_pieces.length > 0) {
+    lines.push("COUPS DE PIED ARRETES");
+    lines.push("-----");
+    data.prep.set_pieces.forEach((sp: any) => {
+      lines.push(sp.label + ":");
+      if (sp.takers && sp.takers.length > 0) {
+        lines.push("  Tireurs: " + sp.takers.join(", "));
+      }
+      if (sp.note) {
+        lines.push("  Note: " + sp.note);
+      }
+    });
+    lines.push("");
+  }
+
+  // Planning
   if (data.agenda.length > 0) {
+    lines.push("PLANNING");
+    lines.push("-----");
     data.agenda.forEach((item) => {
       lines.push((item.time || "--") + " : " + item.label);
     });
-  } else {
-    lines.push("(Aucun planning)");
+    lines.push("");
   }
-  lines.push("");
-  
-  lines.push("--- CHECKLIST ---");
+
+  // Checklist
   if (data.checklist.length > 0) {
+    lines.push("CHECKLIST");
+    lines.push("-----");
     data.checklist.forEach((item) => {
       lines.push("[ ] " + item);
     });
-  } else {
-    lines.push("(Aucun item)");
+    lines.push("");
   }
-  lines.push("");
-  
+
+  lines.push("=====================================");
   lines.push("Genere le " + data.exportedAt);
+  lines.push("=====================================");
 
   const text = lines.join("\r\n");
   const textLength = Buffer.byteLength(text, "utf-8");
@@ -128,9 +185,9 @@ endobj
 << /Length ${textLength + 100} >>
 stream
 BT
-/F1 11 Tf
-50 750 Td
-0 -15 Td
+/F1 10 Tf
+40 750 Td
+0 -14 Td
 (${escapeText(text)}) Tj
 ET
 endstream
