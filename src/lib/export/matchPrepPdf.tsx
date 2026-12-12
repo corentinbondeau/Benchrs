@@ -73,211 +73,224 @@ function escapeText(text: string): string {
     .replace(/\)/g, "\\)");
 }
 
-function buildTerrainASCII(lineup: MatchPrepPdfLineup | null | undefined): string[] {
-  if (!lineup || !lineup.starters || lineup.starters.length === 0) {
-    return [];
-  }
-
-  const lines: string[] = [];
-  lines.push("TERRAIN");
-  lines.push("-----");
-  lines.push("          ADVERSAIRE");
-  lines.push("|--------|--------|--------|");
-  lines.push("|                        |");
-  lines.push("|                        |");
-  
-  // Simple representation avec les 11 joueurs
-  const starters = lineup.starters;
-  let startLine = "|";
-  starters.slice(0, 11).forEach((p, idx) => {
-    const num = String(p.player.number || "?").padStart(2);
-    if (idx % 3 === 0 && idx > 0) startLine += " |";
-    startLine += " " + num + " ";
-  });
-  startLine += " |";
-  lines.push(startLine);
-  
-  lines.push("|                        |");
-  lines.push("|                        |");
-  lines.push("|--------|--------|--------|");
-  lines.push("            NOUS");
-  lines.push("");
-
-  return lines;
-}
-
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
-  const lines: string[] = [];
+  // PAGE 1 - Match info, prep, stats
+  const page1: string[] = [];
 
-  // Header
-  lines.push("=====================================");
-  lines.push(data.teamName + " vs " + (data.opponent || "?"));
-  lines.push("=====================================");
-  lines.push("");
-
-  // Title
-  lines.push(data.title);
-  lines.push("");
+  page1.push("=====================================");
+  page1.push(data.teamName + " vs " + (data.opponent || "?"));
+  page1.push("=====================================");
+  page1.push("");
+  page1.push(data.title);
+  page1.push("");
 
   // Match info
-  lines.push("MATCH");
-  lines.push("-----");
-  lines.push("Date: " + data.dateLabel);
-  lines.push("Heure: " + data.timeLabel);
-  if (data.meetingTime) lines.push("RDV: " + data.meetingTime);
-  if (data.location) lines.push("Lieu: " + data.location);
-  lines.push("");
+  page1.push("MATCH");
+  page1.push("-----");
+  page1.push("Date: " + data.dateLabel);
+  page1.push("Heure: " + data.timeLabel);
+  if (data.meetingTime) page1.push("RDV: " + data.meetingTime);
+  if (data.location) page1.push("Lieu: " + data.location);
+  page1.push("");
 
   // Opponent stats
   if (data.opponentStats) {
-    lines.push("STATS - " + (data.opponent || "Adversaire"));
-    lines.push("-----");
-    lines.push("Buts marques: " + data.opponentStats.gf);
-    lines.push("Buts encaisses: " + data.opponentStats.ga);
-    lines.push("Victoires: " + data.opponentStats.wins + " | Nuls: " + data.opponentStats.draws + " | Defaites: " + data.opponentStats.losses);
-    lines.push("");
+    page1.push("STATS - " + (data.opponent || "Adversaire"));
+    page1.push("-----");
+    page1.push("Buts marques: " + data.opponentStats.gf);
+    page1.push("Buts encaisses: " + data.opponentStats.ga);
+    page1.push("Victoires: " + data.opponentStats.wins + " | Nuls: " + data.opponentStats.draws + " | Defaites: " + data.opponentStats.losses);
+    page1.push("");
   }
 
   // Prep - Objectives
   if (data.prep && data.prep.objectives && data.prep.objectives.length > 0) {
-    lines.push("OBJECTIFS");
-    lines.push("-----");
+    page1.push("OBJECTIFS");
+    page1.push("-----");
     data.prep.objectives.forEach((obj: string) => {
-      lines.push("* " + obj);
+      page1.push("* " + obj);
     });
-    lines.push("");
+    page1.push("");
   }
 
   // Prep - Instructions
   if (data.prep && data.prep.instructions && data.prep.instructions.length > 0) {
-    lines.push("INSTRUCTIONS");
-    lines.push("-----");
+    page1.push("INSTRUCTIONS");
+    page1.push("-----");
     data.prep.instructions.forEach((instr: string) => {
-      lines.push("* " + instr);
+      page1.push("* " + instr);
     });
-    lines.push("");
+    page1.push("");
   }
+
+  page1.push("=====================================");
+  page1.push("PAGE 1");
+  page1.push("=====================================");
+
+  // PAGE 2 - Composition, terrain, coups de pied
+  const page2: string[] = [];
+
+  page2.push("");
+  page2.push("PAGE 2");
+  page2.push("=====================================");
+  page2.push("");
 
   // Composition
   if (data.lineup) {
-    lines.push("COMPOSITION - " + data.lineup.formationName);
-    lines.push("-----");
+    page2.push("COMPOSITION - " + data.lineup.formationName);
+    page2.push("-----");
     
     if (data.lineup.starters.length > 0) {
-      lines.push("Titulaires:");
+      page2.push("Titulaires:");
       data.lineup.starters.forEach((p) => {
         const num = data.temporaryShirtNumbers?.[p.player.id] !== undefined
           ? data.temporaryShirtNumbers[p.player.id]
           : (p.player.number !== null ? String(p.player.number) : "-");
         const captain = p.player.captain ? " (C)" : "";
-        lines.push("  " + num.padStart(2) + ". " + p.player.name + captain);
+        page2.push("  " + num.padStart(2) + ". " + p.player.name + captain);
       });
-      lines.push("");
+      page2.push("");
     }
 
     if (data.lineup.bench.length > 0) {
-      lines.push("Remplacants:");
+      page2.push("Remplacants:");
       data.lineup.bench.forEach((p) => {
         const num = data.temporaryShirtNumbers?.[p.id] !== undefined
           ? data.temporaryShirtNumbers[p.id]
           : (p.number !== null ? String(p.number) : "-");
         const captain = p.captain ? " (C)" : "";
-        lines.push("  " + num.padStart(2) + ". " + p.name + captain);
+        page2.push("  " + num.padStart(2) + ". " + p.name + captain);
       });
-      lines.push("");
+      page2.push("");
     }
-
-    // Add terrain ASCII
-    lines.push(...buildTerrainASCII(data.lineup));
   }
 
-  // Prep - Set pieces and takers (improved layout)
+  // Prep - Set pieces and takers
   if (data.prep && data.prep.set_pieces && data.prep.set_pieces.length > 0) {
-    lines.push("COUPS DE PIED ARRETES");
-    lines.push("-----");
+    page2.push("COUPS DE PIED ARRETES");
+    page2.push("-----");
     data.prep.set_pieces.forEach((sp: any) => {
-      lines.push("[" + sp.label + "]");
+      page2.push("[" + sp.label + "]");
       if (sp.takers && sp.takers.length > 0) {
-        const takerList = sp.takers
-          .map((t: string) => {
-            // Format: "Num - Name" or just "Name"
-            return t;
-          })
-          .join(", ");
-        lines.push("Tireurs: " + takerList);
+        const takerList = sp.takers.join(", ");
+        page2.push("Tireurs: " + takerList);
       }
       if (sp.note) {
-        lines.push("Note: " + sp.note);
+        page2.push("Note: " + sp.note);
       }
-      lines.push("");
+      page2.push("");
     });
   }
+
+  page2.push("=====================================");
+  page2.push("PAGE 2");
+  page2.push("=====================================");
+
+  // PAGE 3 - Planning et Checklist
+  const page3: string[] = [];
+
+  page3.push("");
+  page3.push("PAGE 3");
+  page3.push("=====================================");
+  page3.push("");
 
   // Planning
   if (data.agenda.length > 0) {
-    lines.push("PLANNING");
-    lines.push("-----");
+    page3.push("PLANNING");
+    page3.push("-----");
     data.agenda.forEach((item) => {
       const time = (item.time || "--").padEnd(5);
-      lines.push(time + " | " + item.label);
+      page3.push(time + " | " + item.label);
     });
-    lines.push("");
+    page3.push("");
   }
 
   // Checklist
   if (data.checklist.length > 0) {
-    lines.push("CHECKLIST");
-    lines.push("-----");
+    page3.push("CHECKLIST");
+    page3.push("-----");
     data.checklist.forEach((item) => {
-      lines.push("[ ] " + item);
+      page3.push("[ ] " + item);
     });
-    lines.push("");
+    page3.push("");
   }
 
-  lines.push("=====================================");
-  lines.push("Genere le " + data.exportedAt);
-  lines.push("=====================================");
+  page3.push("Genere le " + data.exportedAt);
+  page3.push("=====================================");
 
-  const text = lines.join("\r\n");
-  const textLength = Buffer.byteLength(text, "utf-8");
+  // Combine all pages
+  const fullText = page1.join("\r\n") + "\r\n\r\n" + page2.join("\r\n") + "\r\n\r\n" + page3.join("\r\n");
+  const textLength = Buffer.byteLength(fullText, "utf-8");
 
-  // Create PDF with UTF-8 encoding
+  // Create PDF with 3 pages
   const pdfContent = `%PDF-1.4
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /Resources 4 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>
+<< /Type /Page /Parent 2 0 R /Resources 6 0 R /MediaBox [0 0 612 792] /Contents 7 0 R >>
 endobj
 4 0 obj
-<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >> >> >>
+<< /Type /Page /Parent 2 0 R /Resources 6 0 R /MediaBox [0 0 612 792] /Contents 8 0 R >>
 endobj
 5 0 obj
-<< /Length ${textLength + 100} >>
+<< /Type /Page /Parent 2 0 R /Resources 6 0 R /MediaBox [0 0 612 792] /Contents 9 0 R >>
+endobj
+6 0 obj
+<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >> >> >>
+endobj
+7 0 obj
+<< /Length 500 >>
 stream
 BT
 /F1 9 Tf
 35 760 Td
 0 -11 Td
-(${escapeText(text)}) Tj
+(${escapeText(page1.join("\r\n"))}) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Length 500 >>
+stream
+BT
+/F1 9 Tf
+35 760 Td
+0 -11 Td
+(${escapeText(page2.join("\r\n"))}) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Length 500 >>
+stream
+BT
+/F1 9 Tf
+35 760 Td
+0 -11 Td
+(${escapeText(page3.join("\r\n"))}) Tj
 ET
 endstream
 endobj
 xref
-0 6
+0 10
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000214 00000 n 
-0000000314 00000 n 
+0000000131 00000 n 
+0000000232 00000 n 
+0000000334 00000 n 
+0000000436 00000 n 
+0000000548 00000 n 
+0000001101 00000 n 
+0000001654 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 10 /Root 1 0 R >>
 startxref
-${textLength + 450}
+2207
 %%EOF`;
 
   return Buffer.from(pdfContent, "utf-8");
