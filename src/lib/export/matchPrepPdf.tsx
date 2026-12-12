@@ -39,7 +39,34 @@ export interface MatchPrepPdfData {
 }
 
 function escapeText(text: string): string {
-  return text
+  // Remplace les caractères accentués par leurs équivalents simples
+  const replacements: { [key: string]: string } = {
+    é: "e",
+    è: "e",
+    ê: "e",
+    ë: "e",
+    à: "a",
+    â: "a",
+    ä: "a",
+    ù: "u",
+    û: "u",
+    ü: "u",
+    ô: "o",
+    ö: "o",
+    î: "i",
+    ï: "i",
+    ç: "c",
+    œ: "oe",
+    æ: "ae",
+  };
+
+  let result = text;
+  for (const [char, replacement] of Object.entries(replacements)) {
+    result = result.replace(new RegExp(char, "g"), replacement);
+    result = result.replace(new RegExp(char.toUpperCase(), "g"), replacement.toUpperCase());
+  }
+
+  return result
     .replace(/\\/g, "\\\\")
     .replace(/\(/g, "\\(")
     .replace(/\)/g, "\\)");
