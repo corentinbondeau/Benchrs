@@ -82,7 +82,8 @@ export async function POST(
         user_id: player.user_id,
         team_id: event.team_id,
         status: "pending", // neutral/pending status for new poll
-        response_at: null,
+        responded_at: null,
+        absence_reason: null,
       }));
 
       const { error: insertError } = await supabase
