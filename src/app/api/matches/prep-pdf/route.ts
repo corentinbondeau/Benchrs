@@ -45,7 +45,7 @@ export async function POST(req: Request) {
 
     // Fetch team, formation, attendances, prep, agenda, checklist
     console.log("[prep-pdf] ✓ Fetching related data...");
-    const [teamRes, formationRes, attendRes, prepRes, agendaRes, checklistRes] = await Promise.all([
+    const [teamRes, formationRes, attendRes, prepRes, agendaRes, checklistRes, opponentStatsRes] = await Promise.all([
       admin.from("teams").select("name").eq("id", teamId).maybeSingle(),
       admin
         .from("formations")
@@ -71,6 +71,12 @@ export async function POST(req: Request) {
         .select("label, sort_order")
         .eq("event_id", eventId)
         .order("sort_order", { ascending: true }),
+      // Fetch opponent stats by calling the stats API
+      fetch(`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/matches/${eventId}/stats`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": req.headers.get("Authorization") || "" },
+        body: JSON.stringify({ teamId }),
+      }).then((res) => res.json()).catch(() => ({ error: "Could not fetch stats" })),
     ]);
 
     console.log("[prep-pdf] ✓ Data fetched");
@@ -213,10 +219,24 @@ export async function POST(req: Request) {
 
     // Build PDF data
     console.log("[prep-pdf] ✓ Building PDF data...");
+    
+    // Extract opponent stats from API response
+    let opponentStats = null;
+    if (opponentStatsRes && !opponentStatsRes.error && opponentStatsRes.opponentTeam) {
+      opponentStats = {
+        gf: opponentStatsRes.opponentTeam.goals_for || 0,
+        ga: opponentStatsRes.opponentTeam.goals_against || 0,
+        wins: opponentStatsRes.opponentTeam.wins || 0,
+        draws: opponentStatsRes.opponentTeam.draws || 0,
+        losses: opponentStatsRes.opponentTeam.losses || 0,
+      };
+    }
+
     const pdfData: MatchPrepPdfData = {
       teamName: (teamRes.data as any)?.name || "Équipe",
       title: (event.title as string) || "Match",
       opponent: (event.opponent as string | null) ?? null,
+      opponentStats: opponentStats,
       dateLabel,
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,

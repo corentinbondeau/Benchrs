@@ -1,5 +1,5 @@
 import "server-only";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import React from "react";
 
 export interface MatchPrepPdfLineupPlayer {
@@ -42,84 +42,93 @@ export interface MatchPrepPdfData {
 
 const styles = StyleSheet.create({
   page: {
-    padding: 20,
+    padding: 15,
     backgroundColor: "#ffffff",
     fontFamily: "Helvetica",
   },
   header: {
     backgroundColor: "#2563eb",
     color: "#ffffff",
-    padding: 15,
-    marginBottom: 20,
+    padding: 12,
+    marginBottom: 15,
     borderRadius: 4,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "bold",
-    marginBottom: 5,
+    marginBottom: 4,
     textAlign: "center",
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: 11,
     textAlign: "center",
   },
   section: {
-    marginBottom: 15,
+    marginBottom: 12,
   },
   sectionTitle: {
     backgroundColor: "#1e40af",
     color: "#ffffff",
-    padding: 8,
-    fontSize: 12,
+    padding: 7,
+    fontSize: 11,
     fontWeight: "bold",
-    marginBottom: 10,
+    marginBottom: 8,
     borderRadius: 3,
   },
   sectionContent: {
-    paddingLeft: 10,
+    paddingLeft: 8,
   },
   row: {
     display: "flex",
     flexDirection: "row",
-    marginBottom: 5,
-    paddingBottom: 5,
+    marginBottom: 4,
+    paddingBottom: 4,
     borderBottomColor: "#e5e7eb",
     borderBottomWidth: 0.5,
   },
+  twoColRow: {
+    display: "flex",
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 10,
+  },
+  col: {
+    flex: 1,
+  },
   label: {
-    width: "30%",
-    fontSize: 10,
+    width: "35%",
+    fontSize: 9,
     fontWeight: "bold",
     color: "#1f2937",
   },
   value: {
-    width: "70%",
-    fontSize: 10,
+    width: "65%",
+    fontSize: 9,
     color: "#374151",
   },
   listItem: {
     display: "flex",
     flexDirection: "row",
-    marginBottom: 4,
-    fontSize: 9,
+    marginBottom: 3,
+    fontSize: 8.5,
   },
   bulletPoint: {
-    width: 15,
-    marginRight: 5,
+    width: 12,
+    marginRight: 4,
     color: "#2563eb",
   },
   playerItem: {
     display: "flex",
     flexDirection: "row",
-    marginBottom: 4,
-    paddingLeft: 10,
-    fontSize: 9,
+    marginBottom: 3,
+    paddingLeft: 6,
+    fontSize: 8.5,
   },
   playerNumber: {
-    width: 25,
+    width: 22,
     color: "#2563eb",
     fontWeight: "bold",
-    marginRight: 5,
+    marginRight: 3,
   },
   playerName: {
     flex: 1,
@@ -132,67 +141,95 @@ const styles = StyleSheet.create({
   grid: {
     display: "flex",
     flexDirection: "row",
-    marginBottom: 10,
-    gap: 10,
+    marginBottom: 8,
+    gap: 6,
   },
   gridItem: {
     flex: 1,
     backgroundColor: "#f3f4f6",
-    padding: 8,
+    padding: 6,
     borderRadius: 3,
     borderLeftColor: "#2563eb",
-    borderLeftWidth: 3,
+    borderLeftWidth: 2.5,
   },
   gridLabel: {
-    fontSize: 8,
+    fontSize: 7.5,
     color: "#6b7280",
     fontWeight: "bold",
     marginBottom: 2,
   },
   gridValue: {
-    fontSize: 14,
+    fontSize: 12,
     color: "#2563eb",
     fontWeight: "bold",
   },
   checkItem: {
     display: "flex",
     flexDirection: "row",
-    marginBottom: 4,
-    fontSize: 9,
-    paddingLeft: 10,
+    marginBottom: 3,
+    fontSize: 8.5,
+    paddingLeft: 6,
   },
   checkbox: {
-    width: 12,
-    height: 12,
+    width: 10,
+    height: 10,
     borderColor: "#2563eb",
     borderWidth: 1,
-    marginRight: 6,
+    marginRight: 5,
+  },
+  setpieceBox: {
+    backgroundColor: "#f3f4f6",
+    padding: 6,
+    marginBottom: 6,
+    borderLeftColor: "#2563eb",
+    borderLeftWidth: 2.5,
+    borderRadius: 2,
+  },
+  setpieceTitle: {
+    fontSize: 9,
+    fontWeight: "bold",
+    color: "#2563eb",
+    marginBottom: 2,
+  },
+  setpieceText: {
+    fontSize: 8,
+    color: "#374151",
+    marginBottom: 1,
   },
   footer: {
-    marginTop: 20,
-    paddingTop: 10,
+    marginTop: 10,
+    paddingTop: 8,
     borderTopColor: "#e5e7eb",
     borderTopWidth: 1,
-    fontSize: 8,
+    fontSize: 7.5,
     color: "#9ca3af",
     textAlign: "center",
+  },
+  twoCol: {
+    display: "flex",
+    flexDirection: "row",
+    gap: 10,
+  },
+  col50: {
+    width: "50%",
   },
 });
 
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
   const pdf = (
     <Document>
-      {/* PAGE 1 - Match Info & Prep */}
+      {/* PAGE 1 - Header & Match Info & Opponent Stats */}
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>{data.teamName} vs {data.opponent || "?"}</Text>
+          <Text style={styles.headerTitle}>{data.teamName}</Text>
+          <Text style={styles.headerSubtitle}>vs {data.opponent || "Adversaire"}</Text>
           <Text style={styles.headerSubtitle}>{data.title}</Text>
         </View>
 
         {/* Match Info */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>INFOS MATCH</Text>
+          <Text style={styles.sectionTitle}>📅 INFOS MATCH</Text>
           <View style={styles.sectionContent}>
             <View style={styles.row}>
               <Text style={styles.label}>Date:</Text>
@@ -220,7 +257,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Opponent Stats */}
         {data.opponentStats && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>STATS ADVERSAIRE - {data.opponent || "Adversaire"}</Text>
+            <Text style={styles.sectionTitle}>⚽ STATS {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
             <View style={styles.grid}>
               <View style={styles.gridItem}>
                 <Text style={styles.gridLabel}>Buts marques</Text>
@@ -231,8 +268,22 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 <Text style={styles.gridValue}>{data.opponentStats.ga}</Text>
               </View>
               <View style={styles.gridItem}>
-                <Text style={styles.gridLabel}>V/N/D</Text>
-                <Text style={styles.gridValue}>{data.opponentStats.wins}/{data.opponentStats.draws}/{data.opponentStats.losses}</Text>
+                <Text style={styles.gridLabel}>Difference</Text>
+                <Text style={styles.gridValue}>{data.opponentStats.gf - data.opponentStats.ga}</Text>
+              </View>
+            </View>
+            <View style={styles.grid}>
+              <View style={styles.gridItem}>
+                <Text style={styles.gridLabel}>Victoires</Text>
+                <Text style={styles.gridValue}>{data.opponentStats.wins}</Text>
+              </View>
+              <View style={styles.gridItem}>
+                <Text style={styles.gridLabel}>Nuls</Text>
+                <Text style={styles.gridValue}>{data.opponentStats.draws}</Text>
+              </View>
+              <View style={styles.gridItem}>
+                <Text style={styles.gridLabel}>Defaites</Text>
+                <Text style={styles.gridValue}>{data.opponentStats.losses}</Text>
               </View>
             </View>
           </View>
@@ -241,7 +292,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Objectives */}
         {data.prep?.objectives && data.prep.objectives.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>OBJECTIFS</Text>
+            <Text style={styles.sectionTitle}>🎯 OBJECTIFS</Text>
             <View style={styles.sectionContent}>
               {data.prep.objectives.map((obj: string, idx: number) => (
                 <View key={idx} style={styles.listItem}>
@@ -256,7 +307,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Instructions */}
         {data.prep?.instructions && data.prep.instructions.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>INSTRUCTIONS</Text>
+            <Text style={styles.sectionTitle}>📋 INSTRUCTIONS</Text>
             <View style={styles.sectionContent}>
               {data.prep.instructions.map((instr: string, idx: number) => (
                 <View key={idx} style={styles.listItem}>
@@ -272,89 +323,96 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
       {/* PAGE 2 - Composition */}
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>COMPOSITION</Text>
+          <Text style={styles.headerTitle}>👥 COMPOSITION</Text>
           <Text style={styles.headerSubtitle}>{data.lineup?.formationName || "Formation"}</Text>
         </View>
 
-        {/* Starters */}
-        {data.lineup?.starters && data.lineup.starters.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>TITULAIRES</Text>
-            <View style={styles.sectionContent}>
-              {data.lineup.starters.map((p, idx) => {
-                const num = data.temporaryShirtNumbers?.[p.player.id] !== undefined
-                  ? data.temporaryShirtNumbers[p.player.id]
-                  : (p.player.number !== null ? String(p.player.number) : "-");
-                const captain = p.player.captain ? " (C)" : "";
-                return (
-                  <View key={idx} style={styles.playerItem}>
-                    <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
-                    <Text style={p.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                      {p.player.name}{captain}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
+        {/* Starters & Bench side by side */}
+        {data.lineup && (
+          <View style={styles.twoCol}>
+            {/* Starters */}
+            {data.lineup.starters && data.lineup.starters.length > 0 && (
+              <View style={[styles.col50, styles.section]}>
+                <Text style={styles.sectionTitle}>TITULAIRES ({data.lineup.starters.length})</Text>
+                <View style={styles.sectionContent}>
+                  {data.lineup.starters.map((p, idx) => {
+                    const num = data.temporaryShirtNumbers?.[p.player.id] !== undefined
+                      ? data.temporaryShirtNumbers[p.player.id]
+                      : (p.player.number !== null ? String(p.player.number) : "-");
+                    const captain = p.player.captain ? " (C)" : "";
+                    return (
+                      <View key={idx} style={styles.playerItem}>
+                        <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
+                        <Text style={p.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                          {p.player.name}{captain}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
 
-        {/* Bench */}
-        {data.lineup?.bench && data.lineup.bench.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>REMPLACANTS</Text>
-            <View style={styles.sectionContent}>
-              {data.lineup.bench.map((p, idx) => {
-                const num = data.temporaryShirtNumbers?.[p.id] !== undefined
-                  ? data.temporaryShirtNumbers[p.id]
-                  : (p.number !== null ? String(p.number) : "-");
-                const captain = p.captain ? " (C)" : "";
-                return (
-                  <View key={idx} style={styles.playerItem}>
-                    <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
-                    <Text style={p.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                      {p.name}{captain}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
+            {/* Bench */}
+            {data.lineup.bench && data.lineup.bench.length > 0 && (
+              <View style={[styles.col50, styles.section]}>
+                <Text style={styles.sectionTitle}>REMPLACANTS ({data.lineup.bench.length})</Text>
+                <View style={styles.sectionContent}>
+                  {data.lineup.bench.map((p, idx) => {
+                    const num = data.temporaryShirtNumbers?.[p.id] !== undefined
+                      ? data.temporaryShirtNumbers[p.id]
+                      : (p.number !== null ? String(p.number) : "-");
+                    const captain = p.captain ? " (C)" : "";
+                    return (
+                      <View key={idx} style={styles.playerItem}>
+                        <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
+                        <Text style={p.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                          {p.name}{captain}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
           </View>
         )}
       </Page>
 
-      {/* PAGE 3 - Set Pieces & Planning */}
-      <Page size="A4" style={styles.page}>
-        {/* Set Pieces */}
-        {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>COUPS DE PIED ARRETES</Text>
-            <View style={styles.sectionContent}>
-              {data.prep.set_pieces.map((sp: any, idx: number) => (
-                <View key={idx} style={{ marginBottom: 10, paddingBottom: 10, borderBottomColor: "#e5e7eb", borderBottomWidth: 0.5 }}>
-                  <Text style={{ fontWeight: "bold", fontSize: 10, color: "#2563eb", marginBottom: 3 }}>
-                    {sp.label}
-                  </Text>
-                  {sp.takers && sp.takers.length > 0 && (
-                    <Text style={{ fontSize: 9, color: "#374151" }}>
-                      Tireurs: {sp.takers.join(", ")}
-                    </Text>
-                  )}
-                  {sp.note && (
-                    <Text style={{ fontSize: 9, color: "#6b7280", fontStyle: "italic" }}>
-                      Note: {sp.note}
-                    </Text>
-                  )}
-                </View>
-              ))}
-            </View>
+      {/* PAGE 3 - Set Pieces (detailed) */}
+      {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (
+        <Page size="A4" style={styles.page}>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>🎯 COUPS DE PIED ARRETES</Text>
+            <Text style={styles.headerSubtitle}>{data.prep.set_pieces.length} situations</Text>
           </View>
-        )}
 
+          <View style={styles.sectionContent}>
+            {data.prep.set_pieces.map((sp: any, idx: number) => (
+              <View key={idx} style={styles.setpieceBox}>
+                <Text style={styles.setpieceTitle}>→ {sp.label}</Text>
+                {sp.takers && sp.takers.length > 0 && (
+                  <Text style={styles.setpieceText}>
+                    <Text style={{ fontWeight: "bold" }}>Tireurs:</Text> {sp.takers.join(", ")}
+                  </Text>
+                )}
+                {sp.note && (
+                  <Text style={[styles.setpieceText, { fontStyle: "italic", color: "#6b7280" }]}>
+                    💡 {sp.note}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        </Page>
+      )}
+
+      {/* PAGE 4 - Planning & Checklist */}
+      <Page size="A4" style={styles.page}>
         {/* Planning */}
         {data.agenda.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>PLANNING</Text>
+            <Text style={styles.sectionTitle}>⏰ PLANNING</Text>
             <View style={styles.sectionContent}>
               {data.agenda.map((item, idx) => (
                 <View key={idx} style={styles.row}>
@@ -369,7 +427,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Checklist */}
         {data.checklist.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>CHECKLIST</Text>
+            <Text style={styles.sectionTitle}>✅ CHECKLIST</Text>
             <View style={styles.sectionContent}>
               {data.checklist.map((item, idx) => (
                 <View key={idx} style={styles.checkItem}>
@@ -382,7 +440,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         )}
 
         <View style={styles.footer}>
-          <Text>Genere le {data.exportedAt}</Text>
+          <Text>📄 Genere le {data.exportedAt}</Text>
         </View>
       </Page>
     </Document>
