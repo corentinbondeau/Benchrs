@@ -451,6 +451,23 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           <Text style={styles.headerTitle}>TACTIQUE & HISTORIQUE</Text>
         </View>
 
+        {/* Instructions avec schéma */}
+        {data.prep?.instructions && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>INSTRUCTIONS</Text>
+            <View style={styles.sectionContent}>
+              <Text style={{ fontSize: 8.5, color: "#374151", lineHeight: 1.3 }}>
+                {data.prep.instructions}
+              </Text>
+              {data.prep.instructions_schema && (
+                <Text style={{ fontSize: 8, color: "#059669", marginTop: 4, fontStyle: "italic" }}>
+                  → Schéma tactique disponible dans l'appli mobile
+                </Text>
+              )}
+            </View>
+          </View>
+        )}
+
         {/* Tactique - Formation */}
         {data.formationName && (
           <View style={styles.section}>
@@ -525,6 +542,11 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 {piece.note && (
                   <Text style={styles.setpieceText}>Note: {piece.note}</Text>
                 )}
+                {piece.schema && (
+                  <Text style={{ fontSize: 7.5, color: "#059669", marginTop: 2, fontStyle: "italic" }}>
+                    → Schéma disponible dans l'appli
+                  </Text>
+                )}
               </View>
             ))}
           </View>
@@ -537,14 +559,14 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
 
       {/* PAGE 6 - Planning & Checklist */}
       <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>PLANNING PLANNING & CHECKLIST</Text>
-        </View>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>PLANNING & CHECKLIST</Text>
+          </View>
 
         {/* Planning */}
         {data.agenda.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>DETAILS PLANNING</Text>
+            <Text style={styles.sectionTitle}>PLANNING</Text>
             <View style={styles.sectionContent}>
               {data.agenda.map((item, idx) => (
                 <View key={idx} style={styles.row}>
@@ -559,7 +581,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Checklist */}
         {data.checklist.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>CHECKLIST CHECKLIST</Text>
+            <Text style={styles.sectionTitle}>CHECKLIST</Text>
             <View style={styles.sectionContent}>
               {data.checklist.map((item, idx) => (
                 <View key={idx} style={styles.checkItem}>

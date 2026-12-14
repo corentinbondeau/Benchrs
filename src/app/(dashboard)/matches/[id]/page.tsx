@@ -905,8 +905,8 @@ export default function MatchDetailPage() {
         userId={user?.id ?? ""}
       />
 
-      {/* Sondage de disponibilité avant match — masqué une fois les convocations envoyées */}
-      {!matchIsOver && !match?.convocations_sent_at && (
+      {/* Sondage de disponibilité avant match — Toujours visible pour permettre la réinitialisation */}
+      {!matchIsOver && (
         <MatchAvailabilityCard
           eventId={matchId}
           teamId={currentTeam.id}
