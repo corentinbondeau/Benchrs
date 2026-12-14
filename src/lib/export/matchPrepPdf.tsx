@@ -1,5 +1,5 @@
 import "server-only";
-import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Svg, Circle, Rect, Line } from "@react-pdf/renderer";
 import React from "react";
 
 export interface MatchPrepPdfLineupPlayer {
@@ -41,6 +41,33 @@ export interface MatchPrepPdfData {
   exportedAt: string;
   temporaryShirtNumbers: { [playerId: string]: string };
 }
+
+// Helper function to generate pitch SVG with players
+function PitchTerrainWithPlayers(lineup: MatchPrepPdfLineup, temporaryShirtNumbers: { [playerId: string]: string }) {
+  return (
+    <View style={{ width: "100%", backgroundColor: "#1a5a3a", padding: 10, borderRadius: 3 }}>
+      {/* Pitch using Svg */}
+      <Svg viewBox="0 0 300 450" style={{ width: "100%", height: 180 }}>
+        {/* Pitch outline */}
+        <Rect x="10" y="10" width="280" height="430" fill="none" stroke="#ffffff" strokeWidth="2" />
+        {/* Center line */}
+        <Line x1="150" y1="10" x2="150" y2="440" stroke="#ffffff" strokeWidth="1" />
+        {/* Center circle */}
+        <Circle cx="150" cy="225" r="45" fill="none" stroke="#ffffff" strokeWidth="1" />
+        <Circle cx="150" cy="225" r="2" fill="#ffffff" />
+      </Svg>
+      
+      {/* Player positions as list below pitch */}
+      <Text style={{ fontSize: 8, marginTop: 6, color: "#ffffff", fontWeight: "bold" }}>
+        Positions: {lineup.starters.map((p, i) => {
+          const num = temporaryShirtNumbers?.[p.player.id] || p.player.number || "?";
+          return `${num}`;
+        }).join(" - ")}
+      </Text>
+    </View>
+  );
+}
+
 
 const styles = StyleSheet.create({
   page: {
@@ -380,22 +407,12 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           </View>
         )}
 
-        {/* Terrain ASCII */}
+        {/* Terrain SVG */}
         {data.lineup?.starters && data.lineup.starters.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>🏟️ TERRAIN</Text>
-            <View style={{ backgroundColor: "#f3f4f6", padding: 8, borderRadius: 3, fontFamily: "Courier" }}>
-              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>    ADVERSAIRE</Text>
-              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>  |--------|</Text>
-              {data.lineup.starters.map((p, idx) => {
-                const num = String(data.temporaryShirtNumbers?.[p.player.id] || p.player.number || "?").padStart(2);
-                if (idx % 4 === 0) {
-                  return <Text key={idx} style={{ fontSize: 7, fontFamily: "Courier" }}>  |{num}  {data.lineup!.starters[(idx + 1)]?.player.number || ""}    {data.lineup!.starters[(idx + 2)]?.player.number || ""}  |</Text>;
-                }
-                return null;
-              })}
-              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>  |--------|</Text>
-              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>      NOUS</Text>
+            <View style={{ backgroundColor: "#1f2937", padding: 8, borderRadius: 3, minHeight: 220 }}>
+              {PitchTerrainWithPlayers(data.lineup, data.temporaryShirtNumbers)}
             </View>
           </View>
         )}
