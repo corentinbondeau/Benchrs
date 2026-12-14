@@ -230,13 +230,14 @@ export async function POST(req: Request) {
     
     // Extract opponent stats from API response
     let opponentStats = null;
-    if (opponentStatsRes && !opponentStatsRes.error && opponentStatsRes.opponentTeam) {
+    if (opponentStatsRes && !opponentStatsRes.error && opponentStatsRes.opponent) {
+      const opp = opponentStatsRes.opponent;
       opponentStats = {
-        gf: opponentStatsRes.opponentTeam.goals_for || 0,
-        ga: opponentStatsRes.opponentTeam.goals_against || 0,
-        wins: opponentStatsRes.opponentTeam.wins || 0,
-        draws: opponentStatsRes.opponentTeam.draws || 0,
-        losses: opponentStatsRes.opponentTeam.losses || 0,
+        gf: opp.goals_for || 0,
+        ga: opp.goals_against || 0,
+        wins: opp.won || 0,
+        draws: opp.drawn || 0,
+        losses: opp.lost || 0,
       };
     }
 

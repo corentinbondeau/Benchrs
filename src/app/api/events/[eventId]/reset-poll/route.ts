@@ -75,31 +75,11 @@ export async function POST(
       );
     }
 
-    // Create new poll entries with no initial response
-    if (players && players.length > 0) {
-      const pollRecords = players.map((player) => ({
-        event_id: eventId,
-        team_id: event.team_id,
-        player_id: player.user_id,
-        availability: null, // No response yet
-        responded_at: null,
-      }));
-
-      const { error: insertError } = await supabase
-        .from("match_availability")
-        .insert(pollRecords);
-
-      if (insertError) {
-        console.error("Error creating new poll:", insertError);
-        return NextResponse.json(
-          {
-            error: "Failed to create new poll",
-            details: insertError.message,
-          },
-          { status: 500 }
-        );
-      }
-    }
+    // Note: We don't create new poll entries here.
+    // The component will show all team players, and only those with
+    // match_availability entries will show their response.
+    // For "no response" players, they simply won't have an entry yet.
+    // This allows coaches to send new invitations without creating empty entries.
 
     return NextResponse.json(
       {
