@@ -1,6 +1,7 @@
 import "server-only";
+import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import React from "react";
 
-// Type definitions
 export interface MatchPrepPdfLineupPlayer {
   id: string;
   number: number | null;
@@ -39,227 +40,356 @@ export interface MatchPrepPdfData {
   temporaryShirtNumbers: { [playerId: string]: string };
 }
 
-function escapeText(text: string): string {
-  const replacements: { [key: string]: string } = {
-    é: "e", è: "e", ê: "e", ë: "e",
-    à: "a", â: "a", ä: "a",
-    ù: "u", û: "u", ü: "u",
-    ô: "o", ö: "o",
-    î: "i", ï: "i",
-    ç: "c", œ: "oe", æ: "ae",
-  };
-
-  let result = text;
-  for (const [char, replacement] of Object.entries(replacements)) {
-    result = result.replace(new RegExp(char, "g"), replacement);
-    result = result.replace(new RegExp(char.toUpperCase(), "g"), replacement.toUpperCase());
-  }
-
-  return result
-    .replace(/\\/g, "\\\\")
-    .replace(/\(/g, "\\(")
-    .replace(/\)/g, "\\)");
-}
-
-function buildPdfContent(lines: string[], pageNum: number): string {
-  let content = "BT\n";
-  content += "/F1 9 Tf\n";
-  content += "35 760 Td\n";
-
-  lines.forEach((line, idx) => {
-    if (idx > 0) {
-      content += "0 -12 Td\n";
-    }
-    content += `(${escapeText(line)}) Tj\n`;
-  });
-
-  content += "ET\n";
-  
-  // Add decorative lines (rectangles)
-  content += "q\n"; // Save graphics state
-  content += "0.5 w\n"; // Line width
-  content += "0 0 0 RG\n"; // Black stroke
-  
-  if (pageNum === 1) {
-    // Top banner rectangle
-    content += "35 745 540 30 re\n"; // Rectangle at top
-    content += "s\n"; // Stroke
-  }
-  
-  content += "Q\n"; // Restore graphics state
-  
-  return content;
-}
+const styles = StyleSheet.create({
+  page: {
+    padding: 20,
+    backgroundColor: "#ffffff",
+    fontFamily: "Helvetica",
+  },
+  header: {
+    backgroundColor: "#2563eb",
+    color: "#ffffff",
+    padding: 15,
+    marginBottom: 20,
+    borderRadius: 4,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 5,
+    textAlign: "center",
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    textAlign: "center",
+  },
+  section: {
+    marginBottom: 15,
+  },
+  sectionTitle: {
+    backgroundColor: "#1e40af",
+    color: "#ffffff",
+    padding: 8,
+    fontSize: 12,
+    fontWeight: "bold",
+    marginBottom: 10,
+    borderRadius: 3,
+  },
+  sectionContent: {
+    paddingLeft: 10,
+  },
+  row: {
+    display: "flex",
+    flexDirection: "row",
+    marginBottom: 5,
+    paddingBottom: 5,
+    borderBottomColor: "#e5e7eb",
+    borderBottomWidth: 0.5,
+  },
+  label: {
+    width: "30%",
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#1f2937",
+  },
+  value: {
+    width: "70%",
+    fontSize: 10,
+    color: "#374151",
+  },
+  listItem: {
+    display: "flex",
+    flexDirection: "row",
+    marginBottom: 4,
+    fontSize: 9,
+  },
+  bulletPoint: {
+    width: 15,
+    marginRight: 5,
+    color: "#2563eb",
+  },
+  playerItem: {
+    display: "flex",
+    flexDirection: "row",
+    marginBottom: 4,
+    paddingLeft: 10,
+    fontSize: 9,
+  },
+  playerNumber: {
+    width: 25,
+    color: "#2563eb",
+    fontWeight: "bold",
+    marginRight: 5,
+  },
+  playerName: {
+    flex: 1,
+    color: "#374151",
+  },
+  captain: {
+    color: "#dc2626",
+    fontWeight: "bold",
+  },
+  grid: {
+    display: "flex",
+    flexDirection: "row",
+    marginBottom: 10,
+    gap: 10,
+  },
+  gridItem: {
+    flex: 1,
+    backgroundColor: "#f3f4f6",
+    padding: 8,
+    borderRadius: 3,
+    borderLeftColor: "#2563eb",
+    borderLeftWidth: 3,
+  },
+  gridLabel: {
+    fontSize: 8,
+    color: "#6b7280",
+    fontWeight: "bold",
+    marginBottom: 2,
+  },
+  gridValue: {
+    fontSize: 14,
+    color: "#2563eb",
+    fontWeight: "bold",
+  },
+  checkItem: {
+    display: "flex",
+    flexDirection: "row",
+    marginBottom: 4,
+    fontSize: 9,
+    paddingLeft: 10,
+  },
+  checkbox: {
+    width: 12,
+    height: 12,
+    borderColor: "#2563eb",
+    borderWidth: 1,
+    marginRight: 6,
+  },
+  footer: {
+    marginTop: 20,
+    paddingTop: 10,
+    borderTopColor: "#e5e7eb",
+    borderTopWidth: 1,
+    fontSize: 8,
+    color: "#9ca3af",
+    textAlign: "center",
+  },
+});
 
 export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer> {
-  // PAGE 1 - Match info, prep, stats
-  const page1: string[] = [];
-  page1.push("            FEUILLE DE MATCH");
-  page1.push("");
-  page1.push(data.teamName + " ========== vs ========== " + (data.opponent || "?"));
-  page1.push("");
-  page1.push("             " + data.title);
-  page1.push("");
-  page1.push("== INFOS MATCH ==");
-  page1.push("Date:        " + data.dateLabel);
-  page1.push("Heure:       " + data.timeLabel);
-  if (data.meetingTime) page1.push("RDV:         " + data.meetingTime);
-  if (data.location) page1.push("Lieu:        " + data.location);
-  page1.push("");
+  const pdf = (
+    <Document>
+      {/* PAGE 1 - Match Info & Prep */}
+      <Page size="A4" style={styles.page}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>{data.teamName} vs {data.opponent || "?"}</Text>
+          <Text style={styles.headerSubtitle}>{data.title}</Text>
+        </View>
 
-  if (data.opponentStats) {
-    page1.push("== STATS ADVERSAIRE ==");
-    page1.push("Buts marques:     " + data.opponentStats.gf);
-    page1.push("Buts encaisses:   " + data.opponentStats.ga);
-    page1.push("Record:  V:" + data.opponentStats.wins + "  N:" + data.opponentStats.draws + "  D:" + data.opponentStats.losses);
-    page1.push("");
-  }
+        {/* Match Info */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>INFOS MATCH</Text>
+          <View style={styles.sectionContent}>
+            <View style={styles.row}>
+              <Text style={styles.label}>Date:</Text>
+              <Text style={styles.value}>{data.dateLabel}</Text>
+            </View>
+            <View style={styles.row}>
+              <Text style={styles.label}>Heure:</Text>
+              <Text style={styles.value}>{data.timeLabel}</Text>
+            </View>
+            {data.meetingTime && (
+              <View style={styles.row}>
+                <Text style={styles.label}>RDV:</Text>
+                <Text style={styles.value}>{data.meetingTime}</Text>
+              </View>
+            )}
+            {data.location && (
+              <View style={styles.row}>
+                <Text style={styles.label}>Lieu:</Text>
+                <Text style={styles.value}>{data.location}</Text>
+              </View>
+            )}
+          </View>
+        </View>
 
-  if (data.prep && data.prep.objectives && data.prep.objectives.length > 0) {
-    page1.push("== OBJECTIFS ==");
-    data.prep.objectives.forEach((obj: string) => {
-      page1.push("  > " + obj);
-    });
-    page1.push("");
-  }
+        {/* Opponent Stats */}
+        {data.opponentStats && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>STATS ADVERSAIRE - {data.opponent || "Adversaire"}</Text>
+            <View style={styles.grid}>
+              <View style={styles.gridItem}>
+                <Text style={styles.gridLabel}>Buts marques</Text>
+                <Text style={styles.gridValue}>{data.opponentStats.gf}</Text>
+              </View>
+              <View style={styles.gridItem}>
+                <Text style={styles.gridLabel}>Buts encaisses</Text>
+                <Text style={styles.gridValue}>{data.opponentStats.ga}</Text>
+              </View>
+              <View style={styles.gridItem}>
+                <Text style={styles.gridLabel}>V/N/D</Text>
+                <Text style={styles.gridValue}>{data.opponentStats.wins}/{data.opponentStats.draws}/{data.opponentStats.losses}</Text>
+              </View>
+            </View>
+          </View>
+        )}
 
-  if (data.prep && data.prep.instructions && data.prep.instructions.length > 0) {
-    page1.push("== INSTRUCTIONS ==");
-    data.prep.instructions.forEach((instr: string) => {
-      page1.push("  > " + instr);
-    });
-  }
+        {/* Objectives */}
+        {data.prep?.objectives && data.prep.objectives.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>OBJECTIFS</Text>
+            <View style={styles.sectionContent}>
+              {data.prep.objectives.map((obj: string, idx: number) => (
+                <View key={idx} style={styles.listItem}>
+                  <Text style={styles.bulletPoint}>•</Text>
+                  <Text>{obj}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
-  // PAGE 2 - Composition
-  const page2: string[] = [];
-  page2.push("            COMPOSITION");
-  page2.push("");
-  page2.push("Formation: " + (data.lineup?.formationName || "?"));
-  page2.push("");
+        {/* Instructions */}
+        {data.prep?.instructions && data.prep.instructions.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>INSTRUCTIONS</Text>
+            <View style={styles.sectionContent}>
+              {data.prep.instructions.map((instr: string, idx: number) => (
+                <View key={idx} style={styles.listItem}>
+                  <Text style={styles.bulletPoint}>•</Text>
+                  <Text>{instr}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+      </Page>
 
-  if (data.lineup?.starters && data.lineup.starters.length > 0) {
-    page2.push("__ TITULAIRES __");
-    page2.push("");
-    data.lineup.starters.forEach((p) => {
-      const num = data.temporaryShirtNumbers?.[p.player.id] !== undefined
-        ? data.temporaryShirtNumbers[p.player.id]
-        : (p.player.number !== null ? String(p.player.number) : "-");
-      const captain = p.player.captain ? " (C)" : "";
-      page2.push("    [" + num.padStart(2) + "]  " + p.player.name + captain);
-    });
-    page2.push("");
-  }
+      {/* PAGE 2 - Composition */}
+      <Page size="A4" style={styles.page}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>COMPOSITION</Text>
+          <Text style={styles.headerSubtitle}>{data.lineup?.formationName || "Formation"}</Text>
+        </View>
 
-  if (data.lineup?.bench && data.lineup.bench.length > 0) {
-    page2.push("__ REMPLACANTS __");
-    page2.push("");
-    data.lineup.bench.forEach((p) => {
-      const num = data.temporaryShirtNumbers?.[p.id] !== undefined
-        ? data.temporaryShirtNumbers[p.id]
-        : (p.number !== null ? String(p.number) : "-");
-      const captain = p.captain ? " (C)" : "";
-      page2.push("    [" + num.padStart(2) + "]  " + p.name + captain);
-    });
-  }
+        {/* Starters */}
+        {data.lineup?.starters && data.lineup.starters.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>TITULAIRES</Text>
+            <View style={styles.sectionContent}>
+              {data.lineup.starters.map((p, idx) => {
+                const num = data.temporaryShirtNumbers?.[p.player.id] !== undefined
+                  ? data.temporaryShirtNumbers[p.player.id]
+                  : (p.player.number !== null ? String(p.player.number) : "-");
+                const captain = p.player.captain ? " (C)" : "";
+                return (
+                  <View key={idx} style={styles.playerItem}>
+                    <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
+                    <Text style={p.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                      {p.player.name}{captain}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
-  // PAGE 3 - Coups de pied + Planning + Checklist
-  const page3: string[] = [];
+        {/* Bench */}
+        {data.lineup?.bench && data.lineup.bench.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>REMPLACANTS</Text>
+            <View style={styles.sectionContent}>
+              {data.lineup.bench.map((p, idx) => {
+                const num = data.temporaryShirtNumbers?.[p.id] !== undefined
+                  ? data.temporaryShirtNumbers[p.id]
+                  : (p.number !== null ? String(p.number) : "-");
+                const captain = p.captain ? " (C)" : "";
+                return (
+                  <View key={idx} style={styles.playerItem}>
+                    <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
+                    <Text style={p.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                      {p.name}{captain}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+      </Page>
 
-  if (data.prep && data.prep.set_pieces && data.prep.set_pieces.length > 0) {
-    page3.push("== COUPS DE PIED ARRETES ==");
-    page3.push("");
-    data.prep.set_pieces.forEach((sp: any) => {
-      page3.push("  * " + sp.label);
-      if (sp.takers && sp.takers.length > 0) {
-        page3.push("    Tireurs: " + sp.takers.join(", "));
-      }
-      if (sp.note) {
-        page3.push("    Note: " + sp.note);
-      }
-      page3.push("");
-    });
-  }
+      {/* PAGE 3 - Set Pieces & Planning */}
+      <Page size="A4" style={styles.page}>
+        {/* Set Pieces */}
+        {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>COUPS DE PIED ARRETES</Text>
+            <View style={styles.sectionContent}>
+              {data.prep.set_pieces.map((sp: any, idx: number) => (
+                <View key={idx} style={{ marginBottom: 10, paddingBottom: 10, borderBottomColor: "#e5e7eb", borderBottomWidth: 0.5 }}>
+                  <Text style={{ fontWeight: "bold", fontSize: 10, color: "#2563eb", marginBottom: 3 }}>
+                    {sp.label}
+                  </Text>
+                  {sp.takers && sp.takers.length > 0 && (
+                    <Text style={{ fontSize: 9, color: "#374151" }}>
+                      Tireurs: {sp.takers.join(", ")}
+                    </Text>
+                  )}
+                  {sp.note && (
+                    <Text style={{ fontSize: 9, color: "#6b7280", fontStyle: "italic" }}>
+                      Note: {sp.note}
+                    </Text>
+                  )}
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
-  if (data.agenda.length > 0) {
-    page3.push("== PLANNING ==");
-    page3.push("");
-    data.agenda.forEach((item) => {
-      const time = (item.time || "--").padEnd(5);
-      page3.push("  " + time + "  >  " + item.label);
-    });
-    page3.push("");
-  }
+        {/* Planning */}
+        {data.agenda.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>PLANNING</Text>
+            <View style={styles.sectionContent}>
+              {data.agenda.map((item, idx) => (
+                <View key={idx} style={styles.row}>
+                  <Text style={styles.label}>{item.time || "--"}</Text>
+                  <Text style={styles.value}>{item.label}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
-  if (data.checklist.length > 0) {
-    page3.push("== CHECKLIST ==");
-    page3.push("");
-    data.checklist.forEach((item) => {
-      page3.push("  [ ]  " + item);
-    });
-  }
+        {/* Checklist */}
+        {data.checklist.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>CHECKLIST</Text>
+            <View style={styles.sectionContent}>
+              {data.checklist.map((item, idx) => (
+                <View key={idx} style={styles.checkItem}>
+                  <View style={styles.checkbox} />
+                  <Text>{item}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
-  page3.push("");
-  page3.push("Genere le " + data.exportedAt);
+        <View style={styles.footer}>
+          <Text>Genere le {data.exportedAt}</Text>
+        </View>
+      </Page>
+    </Document>
+  );
 
-  // Build PDF
-  const page1Content = buildPdfContent(page1, 1);
-  const page2Content = buildPdfContent(page2, 2);
-  const page3Content = buildPdfContent(page3, 3);
-
-  const pdfContent = `%PDF-1.4
-1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
-endobj
-2 0 obj
-<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>
-endobj
-3 0 obj
-<< /Type /Page /Parent 2 0 R /Resources 6 0 R /MediaBox [0 0 612 792] /Contents 7 0 R >>
-endobj
-4 0 obj
-<< /Type /Page /Parent 2 0 R /Resources 6 0 R /MediaBox [0 0 612 792] /Contents 8 0 R >>
-endobj
-5 0 obj
-<< /Type /Page /Parent 2 0 R /Resources 6 0 R /MediaBox [0 0 612 792] /Contents 9 0 R >>
-endobj
-6 0 obj
-<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >> >> >>
-endobj
-7 0 obj
-<< /Length ${page1Content.length + 50} >>
-stream
-${page1Content}
-endstream
-endobj
-8 0 obj
-<< /Length ${page2Content.length + 50} >>
-stream
-${page2Content}
-endstream
-endobj
-9 0 obj
-<< /Length ${page3Content.length + 50} >>
-stream
-${page3Content}
-endstream
-endobj
-xref
-0 10
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000131 00000 n 
-0000000232 00000 n 
-0000000334 00000 n 
-0000000436 00000 n 
-0000000548 00000 n 
-${(548 + page1Content.length + 100).toString().padStart(10, "0")} 00000 n 
-${(548 + page1Content.length + 100 + page2Content.length + 100).toString().padStart(10, "0")} 00000 n 
-trailer
-<< /Size 10 /Root 1 0 R >>
-startxref
-${548 + page1Content.length + page2Content.length + page3Content.length + 300}
-%%EOF`;
-
-  return Buffer.from(pdfContent, "utf-8");
+  // Convert to buffer
+  const { renderToBuffer } = await import("@react-pdf/renderer");
+  const buffer = await renderToBuffer(pdf);
+  return buffer as Buffer;
 }
