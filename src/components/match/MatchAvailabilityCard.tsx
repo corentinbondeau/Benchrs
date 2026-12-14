@@ -150,15 +150,29 @@ export function MatchAvailabilityCard({
     }
     setResetting(true);
     try {
-      const res = await authFetch(`/api/events/${eventId}/reset-poll`, {
+      // 1. Reset poll (delete all responses)
+      const resetRes = await authFetch(`/api/events/${eventId}/reset-poll`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Erreur");
-      toast.success("Sondage réinitialisé et nouveau sondage lancé");
-      // Reload data
-      await loadData();
+      const resetData = await resetRes.json();
+      if (!resetRes.ok) throw new Error(resetData?.error || "Erreur reset");
+
+      // 2. Relaunch poll (notify players)
+      const notifyRes = await authFetch("/api/matches/availability/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, teamId }),
+      });
+      const notifyData = await notifyRes.json();
+      if (!notifyRes.ok) throw new Error(notifyData?.error || "Erreur notify");
+
+      toast.success(`Sondage réinitialisé - ${notifyData.recipients} notifications envoyées`);
+      
+      // 3. Reload data
+      const reloadData = await loadData();
+      setPlayers(reloadData.players);
+      setResponses(reloadData.responses);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erreur lors de la réinitialisation");
     } finally {

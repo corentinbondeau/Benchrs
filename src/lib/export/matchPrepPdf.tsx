@@ -250,7 +250,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
 
         {/* Match Info */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📅 INFOS MATCH</Text>
+          <Text style={styles.sectionTitle}>INFOS MATCH</Text>
           <View style={styles.sectionContent}>
             <View style={styles.row}>
               <Text style={styles.label}>Date:</Text>
@@ -278,7 +278,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Objectifs */}
         {data.prep?.objectives && data.prep.objectives.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>🎯 OBJECTIFS</Text>
+            <Text style={styles.sectionTitle}>PLAN OBJECTIFS</Text>
             <View style={styles.sectionContent}>
               {(data.prep.objectives as string[]).map((obj, idx) => (
                 <View key={idx} style={styles.listItem}>
@@ -293,7 +293,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Instructions */}
         {data.prep?.instructions && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>📋 INSTRUCTIONS</Text>
+            <Text style={styles.sectionTitle}>DETAILS INSTRUCTIONS</Text>
             <View style={styles.sectionContent}>
               <Text style={{ fontSize: 8.5, color: "#374151", lineHeight: 1.3 }}>
                 {data.prep.instructions}
@@ -311,7 +311,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
       {data.lineup && (
         <Page size="A4" style={styles.page}>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>👥 COMPOSITION</Text>
+            <Text style={styles.headerTitle}>COMPOSITION</Text>
             <Text style={styles.headerSubtitle}>{data.lineup.formationName}</Text>
           </View>
 
@@ -373,7 +373,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
       {data.lineup && (
         <Page size="A4" style={styles.page}>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>🏟️ TERRAIN</Text>
+            <Text style={styles.headerTitle}>TERRAIN</Text>
             <Text style={styles.headerSubtitle}>Positionnement des titulaires</Text>
           </View>
 
@@ -407,7 +407,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           {/* Stats Adversaire */}
           {data.opponentStats && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>⚽ STATS {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
+              <Text style={styles.sectionTitle}>STATS STATS {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
               <View style={styles.grid}>
                 <View style={styles.gridItem}>
                   <Text style={styles.gridLabel}>Buts marqués</Text>
@@ -448,13 +448,13 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
       {/* PAGE 4 - Tactique & Historique */}
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>⚔️ TACTIQUE & HISTORIQUE</Text>
+          <Text style={styles.headerTitle}>TACTIQUE & HISTORIQUE</Text>
         </View>
 
         {/* Tactique - Formation */}
         {data.formationName && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>🎯 FORMATION</Text>
+            <Text style={styles.sectionTitle}>PLAN FORMATION</Text>
             <View style={styles.sectionContent}>
               <View style={styles.row}>
                 <Text style={styles.label}>Dispositif:</Text>
@@ -467,7 +467,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Points forts adversaire */}
         {data.prep?.opponent_strengths && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>💪 FORCES ADVERSAIRE</Text>
+            <Text style={styles.sectionTitle}>FORCES FORCES ADVERSAIRE</Text>
             <View style={styles.sectionContent}>
               <Text style={{ fontSize: 8.5, color: "#dc2626", lineHeight: 1.3 }}>
                 {data.prep.opponent_strengths}
@@ -479,7 +479,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Faiblesses adversaire */}
         {data.prep?.opponent_weaknesses && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>🟢 FAIBLESSES ADVERSAIRE</Text>
+            <Text style={styles.sectionTitle}>FAIBLESSES FAIBLESSES ADVERSAIRE</Text>
             <View style={styles.sectionContent}>
               <Text style={{ fontSize: 8.5, color: "#059669", lineHeight: 1.3 }}>
                 {data.prep.opponent_weaknesses}
@@ -491,7 +491,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Historique */}
         {data.recentMatches && data.recentMatches.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>📈 DERNIERS MATCHS vs {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
+            <Text style={styles.sectionTitle}>HISTORIQUE DERNIERS MATCHS vs {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
             <View style={styles.sectionContent}>
               {data.recentMatches.map((match, idx) => (
                 <View key={idx} style={styles.row}>
@@ -512,7 +512,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
       {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (
         <Page size="A4" style={styles.page}>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>🎯 COUPS DE PIED ARRÊTÉS</Text>
+            <Text style={styles.headerTitle}>PLAN COUPS DE PIED ARRÊTÉS</Text>
           </View>
 
           <View style={styles.sectionContent}>
@@ -538,13 +538,13 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
       {/* PAGE 6 - Planning & Checklist */}
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>⏰ PLANNING & CHECKLIST</Text>
+          <Text style={styles.headerTitle}>PLANNING PLANNING & CHECKLIST</Text>
         </View>
 
         {/* Planning */}
         {data.agenda.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>📋 PLANNING</Text>
+            <Text style={styles.sectionTitle}>DETAILS PLANNING</Text>
             <View style={styles.sectionContent}>
               {data.agenda.map((item, idx) => (
                 <View key={idx} style={styles.row}>
@@ -559,7 +559,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         {/* Checklist */}
         {data.checklist.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>✅ CHECKLIST</Text>
+            <Text style={styles.sectionTitle}>CHECKLIST CHECKLIST</Text>
             <View style={styles.sectionContent}>
               {data.checklist.map((item, idx) => (
                 <View key={idx} style={styles.checkItem}>

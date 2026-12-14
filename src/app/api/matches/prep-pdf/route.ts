@@ -229,6 +229,7 @@ export async function POST(req: Request) {
     console.log("[prep-pdf] ✓ Building PDF data...");
     
     // Extract opponent stats from API response
+    console.log("[prep-pdf] opponentStatsRes:", JSON.stringify(opponentStatsRes, null, 2));
     let opponentStats = null;
     if (opponentStatsRes && !opponentStatsRes.error && opponentStatsRes.opponent) {
       const opp = opponentStatsRes.opponent;
@@ -239,9 +240,14 @@ export async function POST(req: Request) {
         draws: opp.drawn || 0,
         losses: opp.lost || 0,
       };
+      console.log("[prep-pdf] opponentStats extracted:", opponentStats);
+    } else {
+      console.log("[prep-pdf] ⚠️ No opponent stats found");
     }
 
     // Extract recent matches against this opponent
+    console.log("[prep-pdf] recentMatchesRes.data length:", (recentMatchesRes.data || []).length);
+    console.log("[prep-pdf] event.opponent:", event.opponent);
     const recentMatches = ((recentMatchesRes.data || []) as any[])
       .filter((m) => m.opponent === event.opponent && m.id !== eventId)
       .slice(0, 5)
@@ -249,6 +255,7 @@ export async function POST(req: Request) {
         date: m.event_date ? new Date(m.event_date).toLocaleDateString("fr-FR") : "?",
         opponent: m.opponent || "?",
       }));
+    console.log("[prep-pdf] recentMatches found:", recentMatches.length);
 
     const pdfData: MatchPrepPdfData = {
       teamName: (teamRes.data as any)?.name || "Équipe",
@@ -272,8 +279,15 @@ export async function POST(req: Request) {
       exportedAt: new Date().toLocaleDateString("fr-FR"),
       temporaryShirtNumbers: temporaryShirtNumbers || {},
     };
-
-    console.log("[prep-pdf] ✓ Rendering PDF...");
+    
+    console.log("[prep-pdf] pdfData summary:", {
+      opponent: pdfData.opponent,
+      hasOpponentStats: !!pdfData.opponentStats,
+      recentMatchesCount: pdfData.recentMatches?.length || 0,
+      hasPrep: !!pdfData.prep,
+      prepObjectives: pdfData.prep?.objectives?.length || 0,
+      hasLineup: !!pdfData.lineup,
+    });
     const pdfBuffer = await renderMatchPrepPdf(pdfData);
     console.log("[prep-pdf] ✓ PDF generated, size:", pdfBuffer.length);
 
