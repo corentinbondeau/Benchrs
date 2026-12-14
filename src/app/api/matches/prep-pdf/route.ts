@@ -45,7 +45,7 @@ export async function POST(req: Request) {
 
     // Fetch team, formation, attendances, prep, agenda, checklist
     console.log("[prep-pdf] ✓ Fetching related data...");
-    const [teamRes, formationRes, attendRes, prepRes, agendaRes, checklistRes, opponentStatsRes] = await Promise.all([
+    const [teamRes, formationRes, attendRes, prepRes, agendaRes, checklistRes, opponentStatsRes, recentMatchesRes] = await Promise.all([
       admin.from("teams").select("name").eq("id", teamId).maybeSingle(),
       admin
         .from("formations")
@@ -77,6 +77,14 @@ export async function POST(req: Request) {
         headers: { "Content-Type": "application/json", "Authorization": req.headers.get("Authorization") || "" },
         body: JSON.stringify({ teamId }),
       }).then((res) => res.json()).catch(() => ({ error: "Could not fetch stats" })),
+      // Fetch recent matches against opponent
+      admin
+        .from("events")
+        .select("id, title, event_date, opponent, type")
+        .eq("team_id", teamId)
+        .eq("type", "match")
+        .order("event_date", { ascending: false })
+        .limit(10),
     ]);
 
     console.log("[prep-pdf] ✓ Data fetched");
@@ -232,11 +240,22 @@ export async function POST(req: Request) {
       };
     }
 
+    // Extract recent matches against this opponent
+    const recentMatches = ((recentMatchesRes.data || []) as any[])
+      .filter((m) => m.opponent === event.opponent && m.id !== eventId)
+      .slice(0, 5)
+      .map((m) => ({
+        date: m.event_date ? new Date(m.event_date).toLocaleDateString("fr-FR") : "?",
+        opponent: m.opponent || "?",
+      }));
+
     const pdfData: MatchPrepPdfData = {
       teamName: (teamRes.data as any)?.name || "Équipe",
       title: (event.title as string) || "Match",
       opponent: (event.opponent as string | null) ?? null,
       opponentStats: opponentStats,
+      formationName: (formationRes.data as any)?.name || "Formation",
+      recentMatches: recentMatches,
       dateLabel,
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,

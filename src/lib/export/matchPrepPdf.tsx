@@ -27,6 +27,8 @@ export interface MatchPrepPdfData {
   title: string;
   opponent: string | null;
   opponentStats?: { gf: number; ga: number; wins: number; draws: number; losses: number } | null;
+  formationName?: string;
+  recentMatches?: { date: string; opponent: string }[];
   dateLabel: string;
   timeLabel: string;
   meetingTime: string | null;
@@ -320,11 +322,11 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         )}
       </Page>
 
-      {/* PAGE 2 - Composition */}
+      {/* PAGE 2 - Composition & Terrain */}
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>👥 COMPOSITION</Text>
-          <Text style={styles.headerSubtitle}>{data.lineup?.formationName || "Formation"}</Text>
+          <Text style={styles.headerSubtitle}>{data.lineup?.formationName || data.formationName || "Formation"}</Text>
         </View>
 
         {/* Starters & Bench side by side */}
@@ -375,6 +377,72 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 </View>
               </View>
             )}
+          </View>
+        )}
+
+        {/* Terrain ASCII */}
+        {data.lineup?.starters && data.lineup.starters.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>🏟️ TERRAIN</Text>
+            <View style={{ backgroundColor: "#f3f4f6", padding: 8, borderRadius: 3, fontFamily: "Courier" }}>
+              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>    ADVERSAIRE</Text>
+              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>  |--------|</Text>
+              {data.lineup.starters.map((p, idx) => {
+                const num = String(data.temporaryShirtNumbers?.[p.player.id] || p.player.number || "?").padStart(2);
+                if (idx % 4 === 0) {
+                  return <Text key={idx} style={{ fontSize: 7, fontFamily: "Courier" }}>  |{num}  {data.lineup!.starters[(idx + 1)]?.player.number || ""}    {data.lineup!.starters[(idx + 2)]?.player.number || ""}  |</Text>;
+                }
+                return null;
+              })}
+              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>  |--------|</Text>
+              <Text style={{ fontSize: 7, fontFamily: "Courier" }}>      NOUS</Text>
+            </View>
+          </View>
+        )}
+      </Page>
+
+      {/* PAGE 3 - Tactique & Historique */}
+      <Page size="A4" style={styles.page}>
+        {/* Tactique - Formation name & strategy */}
+        {data.formationName && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>⚔️ TACTIQUE</Text>
+            <View style={styles.sectionContent}>
+              <View style={styles.row}>
+                <Text style={styles.label}>Formation:</Text>
+                <Text style={styles.value}>{data.formationName}</Text>
+              </View>
+              {data.prep?.opponent_strengths && (
+                <View style={[styles.row, { marginTop: 8 }]}>
+                  <Text style={[styles.label, { fontWeight: "bold", color: "#dc2626" }]}>Points forts adversaire:</Text>
+                  <Text style={styles.value}>{data.prep.opponent_strengths}</Text>
+                </View>
+              )}
+              {data.prep?.opponent_weaknesses && (
+                <View style={styles.row}>
+                  <Text style={[styles.label, { fontWeight: "bold", color: "#16a34a" }]}>Faiblesses adversaire:</Text>
+                  <Text style={styles.value}>{data.prep.opponent_weaknesses}</Text>
+                </View>
+              )}
+            </View>
+          </View>
+        )}
+
+        {/* Historique - Recent matches */}
+        {data.recentMatches && data.recentMatches.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>📊 HISTORIQUE</Text>
+            <View style={styles.sectionContent}>
+              <Text style={{ fontSize: 8.5, marginBottom: 4, color: "#6b7280" }}>
+                Derniers matchs contre {data.opponent || "cet adversaire"}:
+              </Text>
+              {data.recentMatches.map((match, idx) => (
+                <View key={idx} style={styles.row}>
+                  <Text style={[styles.label, { fontSize: 8 }]}>{match.date}</Text>
+                  <Text style={[styles.value, { fontSize: 8 }]}>{match.opponent}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         )}
       </Page>
