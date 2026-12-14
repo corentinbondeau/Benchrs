@@ -22,14 +22,14 @@ export async function POST(
   }
 
   try {
-    // Delete all attendance records for this event
+    // Delete all match_availability records for this event (the poll responses)
     const { error: deleteError } = await supabase
-      .from("attendances")
+      .from("match_availability")
       .delete()
       .eq("event_id", eventId);
 
     if (deleteError) {
-      console.error("Error deleting attendances:", deleteError);
+      console.error("Error deleting poll responses:", deleteError);
       return NextResponse.json(
         {
           error: "Failed to reset poll",
@@ -57,7 +57,7 @@ export async function POST(
       );
     }
 
-    // Get all players in the team to create new attendance records
+    // Get all players in the team to create new poll entries
     const { data: players, error: playersError } = await supabase
       .from("team_members")
       .select("user_id")
@@ -75,20 +75,19 @@ export async function POST(
       );
     }
 
-    // Create new attendance records with neutral status
+    // Create new poll entries with no initial response
     if (players && players.length > 0) {
-      const attendanceRecords = players.map((player) => ({
+      const pollRecords = players.map((player) => ({
         event_id: eventId,
-        user_id: player.user_id,
         team_id: event.team_id,
-        status: "pending", // neutral/pending status for new poll
+        player_id: player.user_id,
+        availability: null, // No response yet
         responded_at: null,
-        absence_reason: null,
       }));
 
       const { error: insertError } = await supabase
-        .from("attendances")
-        .insert(attendanceRecords);
+        .from("match_availability")
+        .insert(pollRecords);
 
       if (insertError) {
         console.error("Error creating new poll:", insertError);

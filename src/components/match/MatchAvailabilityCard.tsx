@@ -8,13 +8,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Bell,
-  CalendarCheck,
-  Check,
-  HelpCircle,
-  Loader2,
-  UserX,
-} from "lucide-react";
+    Bell,
+    CalendarCheck,
+    Check,
+    HelpCircle,
+    Loader2,
+    UserX,
+    RotateCcw,
+  } from "lucide-react";
 import { toast } from "sonner";
 import { authFetch } from "@/lib/api-client";
 import { fetchTeamActivePlayers } from "@/lib/players";
@@ -68,6 +69,7 @@ export function MatchAvailabilityCard({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const locked = isEventLocked(eventDate, endDate);
 
   const loadData = useCallback(async () => {
@@ -138,6 +140,29 @@ export function MatchAvailabilityCard({
       toast.error(e instanceof Error ? e.message : "Erreur lors de l'envoi");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function resetPoll() {
+    if (locked) {
+      toast.error(CONVOCATION_LOCKED_MESSAGE);
+      return;
+    }
+    setResetting(true);
+    try {
+      const res = await authFetch(`/api/events/${eventId}/reset-poll`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Erreur");
+      toast.success("Sondage réinitialisé et nouveau sondage lancé");
+      // Reload data
+      await loadData();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erreur lors de la réinitialisation");
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -214,19 +239,34 @@ export function MatchAvailabilityCard({
             Disponibilités avant match
           </CardTitle>
           {isCoach && (
-            <Button
-              size="sm"
-              className="bg-[var(--color-primary-blue)] text-white font-semibold"
-              onClick={notifyPoll}
-              disabled={sending || locked}
-            >
-              {sending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-              ) : (
-                <Bell className="h-3.5 w-3.5 mr-1" />
-              )}
-              Lancer le sondage
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                className="bg-[var(--color-primary-blue)] text-white font-semibold"
+                onClick={notifyPoll}
+                disabled={sending || locked}
+              >
+                {sending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+                ) : (
+                  <Bell className="h-3.5 w-3.5 mr-1" />
+                )}
+                Lancer le sondage
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={resetPoll}
+                disabled={resetting || locked}
+              >
+                {resetting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+                ) : (
+                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                )}
+                Réinitialiser
+              </Button>
+            </div>
           )}
         </div>
       </CardHeader>
