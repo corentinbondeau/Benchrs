@@ -59,9 +59,10 @@ export async function POST(
 
     // Get all players in the team to create new attendance records
     const { data: players, error: playersError } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("team_id", event.team_id);
+      .from("team_members")
+      .select("user_id")
+      .eq("team_id", event.team_id)
+      .eq("role", "player");
 
     if (playersError) {
       console.error("Error fetching players:", playersError);
@@ -78,7 +79,8 @@ export async function POST(
     if (players && players.length > 0) {
       const attendanceRecords = players.map((player) => ({
         event_id: eventId,
-        player_id: player.id,
+        user_id: player.user_id,
+        team_id: event.team_id,
         status: "pending", // neutral/pending status for new poll
         response_at: null,
       }));
