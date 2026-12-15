@@ -2,7 +2,6 @@
   "version": 2,
   "buildCommand": "cd apps/web-rn && npm install && expo export:web",
   "outputDirectory": "apps/web-rn/dist",
-  "framework": "other",
   "env": {
     "NEXT_PUBLIC_API_URL": "@benchrs_api_url",
     "NEXT_PUBLIC_ENVIRONMENT": "@benchrs_environment",
