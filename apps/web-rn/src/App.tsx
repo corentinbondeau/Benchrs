@@ -3,9 +3,7 @@
  */
 
 import React, { useEffect } from 'react';
-import { StatusBar } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { RootNavigator } from './navigation/RootNavigator';
 import { queryClient } from '@benchrs/data';
@@ -20,11 +18,10 @@ export default function App() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <QueryClientProvider client={queryClient}>
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <RootNavigator />
-      </QueryClientProvider>
-    </GestureHandlerRootView>
+      </div>
+    </QueryClientProvider>
   );
 }

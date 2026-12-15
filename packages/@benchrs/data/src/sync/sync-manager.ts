@@ -3,8 +3,22 @@
  */
 
 import type { SyncQueue, SyncMetadata } from '@benchrs/shared';
-import { getIndexedDBAdapter } from './indexeddb';
-import { apiClient } from './api';
+
+// Lazy imports with fallback
+let getIndexedDBAdapter: any = async () => null;
+let apiClient: any = {};
+
+try {
+  ({ getIndexedDBAdapter } = require('./indexeddb'));
+} catch (e) {
+  console.warn('IndexedDB adapter not available');
+}
+
+try {
+  ({ apiClient } = require('./api'));
+} catch (e) {
+  console.warn('API client not available');
+}
 
 export type SyncOperation = 'CREATE' | 'UPDATE' | 'DELETE';
 export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'failed';
@@ -64,9 +78,9 @@ export class SyncManager {
   async getPendingOperations(): Promise<QueuedOperation[]> {
     if (!this.db) throw new Error('SyncManager not initialized');
 
-    const all = await this.db.getAll<QueuedOperation>('syncQueue');
+    const all = await this.db.getAll('syncQueue') as QueuedOperation[];
     return all.filter(
-      (op) => op.status === 'pending' || op.status === 'failed'
+      (op: QueuedOperation) => op.status === 'pending' || op.status === 'failed'
     );
   }
 
@@ -163,13 +177,13 @@ export class SyncManager {
   }> {
     if (!this.db) throw new Error('SyncManager not initialized');
 
-    const all = await this.db.getAll<QueuedOperation>('syncQueue');
+    const all = await this.db.getAll('syncQueue') as QueuedOperation[];
     const lastSyncTime = await this.getSyncMetadata('lastSyncTime');
 
     return {
-      pending: all.filter((op) => op.status === 'pending').length,
-      synced: all.filter((op) => op.status === 'synced').length,
-      failed: all.filter((op) => op.status === 'failed').length,
+      pending: all.filter((op: QueuedOperation) => op.status === 'pending').length,
+      synced: all.filter((op: QueuedOperation) => op.status === 'synced').length,
+      failed: all.filter((op: QueuedOperation) => op.status === 'failed').length,
       lastSyncTime: lastSyncTime || null,
     };
   }

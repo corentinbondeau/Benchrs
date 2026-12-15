@@ -1,7 +1,8 @@
 {
   "version": 2,
-  "buildCommand": "cd apps/web-rn && npm install && expo export:web",
+  "buildCommand": "cd apps/web-rn && npm install -g pnpm && pnpm install && pnpm run build",
   "outputDirectory": "apps/web-rn/dist",
+  "installCommand": "npm install -g pnpm && pnpm install",
   "env": {
     "NEXT_PUBLIC_API_URL": "@benchrs_api_url",
     "NEXT_PUBLIC_ENVIRONMENT": "@benchrs_environment",

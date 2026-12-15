@@ -3,7 +3,7 @@
  * React Query configuration for server state management
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, QueryClient } from '@tanstack/react-query';
 import type { UseQueryOptions, UseMutationOptions } from '@tanstack/react-query';
 
 export const QUERY_KEYS = {
@@ -53,6 +53,19 @@ export const DEFAULT_CACHE_CONFIG: CacheConfig = {
   retry: 3,
   retryDelay: 1000,
 };
+
+/**
+ * Global Query Client Instance
+ */
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: DEFAULT_CACHE_CONFIG.staleTime,
+      gcTime: DEFAULT_CACHE_CONFIG.cacheTime,
+      retry: DEFAULT_CACHE_CONFIG.retry,
+    },
+  },
+});
 
 export const CACHE_TIMES = {
   INSTANT: 0,

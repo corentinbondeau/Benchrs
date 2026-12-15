@@ -4,16 +4,16 @@
   "type": "module",
   "exports": {
     ".": {
-      "import": "./src/index.ts",
-      "types": "./src/index.ts"
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
     },
     "./theme": {
-      "import": "./src/theme/index.ts",
-      "types": "./src/theme/index.ts"
+      "import": "./dist/theme/index.js",
+      "types": "./dist/theme/index.d.ts"
     },
     "./hooks": {
-      "import": "./src/hooks/index.ts",
-      "types": "./src/hooks/index.ts"
+      "import": "./dist/hooks/index.js",
+      "types": "./dist/hooks/index.d.ts"
     }
   },
   "files": ["src/", "dist/"],
@@ -28,12 +28,16 @@
   "dependencies": {
     "@benchrs/shared": "workspace:*",
     "@benchrs/core": "workspace:*",
-    "react-native": "^0.73.0",
-    "react-native-web": "^0.19.0"
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-native": "^0.72.0",
+    "react-native-web": "^0.18.0"
   },
   "devDependencies": {
-    "typescript": "^5.3.3",
+    "@storybook/addon-essentials": "^7.6.0",
     "@storybook/react-native": "^7.6.0",
-    "@storybook/addon-essentials": "^7.6.0"
+    "@types/node": "^20.10.5",
+    "@types/react": "^18.2.37",
+    "typescript": "^5.3.3"
   }
 }

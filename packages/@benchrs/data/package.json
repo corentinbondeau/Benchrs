@@ -4,20 +4,20 @@
   "type": "module",
   "exports": {
     ".": {
-      "import": "./src/index.ts",
-      "types": "./src/index.ts"
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
     },
     "./db": {
-      "import": "./src/db/index.ts",
-      "types": "./src/db/index.ts"
+      "import": "./dist/db/index.js",
+      "types": "./dist/db/index.d.ts"
     },
     "./api": {
-      "import": "./src/api/index.ts",
-      "types": "./src/api/index.ts"
+      "import": "./dist/api/index.js",
+      "types": "./dist/api/index.d.ts"
     },
     "./cache": {
-      "import": "./src/cache/index.ts",
-      "types": "./src/cache/index.ts"
+      "import": "./dist/cache/index.js",
+      "types": "./dist/cache/index.d.ts"
     }
   },
   "files": ["src/", "dist/"],
@@ -29,11 +29,12 @@
   },
   "dependencies": {
     "@benchrs/shared": "workspace:*",
+    "@tanstack/react-query": "^5.28.0",
     "axios": "^1.6.5",
     "realm": "^12.0.0"
   },
   "devDependencies": {
-    "typescript": "^5.3.3",
-    "@types/node": "^20.10.5"
+    "@types/node": "^20.10.5",
+    "typescript": "^5.3.3"
   }
 }

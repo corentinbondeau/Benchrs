@@ -144,4 +144,4 @@ export const SEASON_STATUSES = ['upcoming', 'active', 'completed'] as const;
 
 export const AVAILABILITY_STATUSES = ['dispo', 'pas_dispo', 'incertain'] as const;
 
-export const SHIRT_NUMBERS = Array.from({ length: 100 }, (_, i) => i + 1) as const;
+export const SHIRT_NUMBERS: readonly number[] = Array.from({ length: 100 }, (_, i) => i + 1);

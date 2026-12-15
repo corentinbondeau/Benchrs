@@ -1,29 +1,24 @@
-module.exports = {
-  // Expo Metro Bundler Configuration for Vercel
-  
-  // Allow Expo to build web output
-  web: {
-    build: {
-      babel: {
-        include: ["@benchrs"],
-      },
-    },
-  },
+const { getDefaultConfig } = require('expo/metro-config');
+const path = require('path');
 
-  // Plugins for web
-  plugins: [
-    [
-      "expo-build-properties",
-      {
-        android: {
-          usesCleartextTraffic: true,
-        },
-      },
-    ],
-  ],
+const projectRoot = __dirname;
+const workspaceRoot = path.resolve(projectRoot, '../..');
 
-  // Vercel-specific environment
-  environment: {
-    NODE_ENV: "production",
-  },
+const config = getDefaultConfig(projectRoot);
+
+// Setup monorepo support
+config.watchFolders = [workspaceRoot];
+config.resolver.nodeModulesPaths = [
+  path.resolve(projectRoot, 'node_modules'),
+  path.resolve(workspaceRoot, 'node_modules'),
+];
+
+// Handle workspace dependencies
+config.resolver.extraNodeModules = {
+  '@benchrs/core': path.resolve(workspaceRoot, 'packages/@benchrs/core'),
+  '@benchrs/data': path.resolve(workspaceRoot, 'packages/@benchrs/data'),
+  '@benchrs/shared': path.resolve(workspaceRoot, 'packages/@benchrs/shared'),
+  '@benchrs/ui': path.resolve(workspaceRoot, 'packages/@benchrs/ui'),
 };
+
+module.exports = config;

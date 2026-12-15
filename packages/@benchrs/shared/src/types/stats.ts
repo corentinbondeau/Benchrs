@@ -93,11 +93,11 @@ export interface TrainingAttendance {
   id: string;
   training_id: string;
   player_id: string;
-  status: AttendanceStatus;
+  status: PlayerAttendanceStatus;
   created_at: Date;
 }
 
-export type AttendanceStatus =
+export type PlayerAttendanceStatus =
   | 'present'
   | 'absent'
   | 'late'

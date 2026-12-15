@@ -22,5 +22,9 @@
   "engines": {
     "node": ">=18.0.0",
     "npm": ">=9.0.0"
+  },
+  "dependencies": {
+    "@tanstack/query-core": "^5.108.7",
+    "use-sync-external-store": "^1.7.0"
   }
 }

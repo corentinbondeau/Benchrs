@@ -9,19 +9,14 @@
     },
     "web": {
       "favicon": "./favicon.png",
-      "bundler": "metro"
-    },
-    "plugins": [
-      "expo-router/plugin",
-      [
-        "expo-build-properties",
-        {
-          "ios": {
-            "useFrameworks": "static"
-          }
+      "bundler": "webpack",
+      "build": {
+        "babel": {
+          "include": ["packages/@benchrs"]
         }
-      ]
-    ],
+      }
+    },
+    "plugins": [],
     "scheme": "benchrs",
     "orientation": "portrait"
   }

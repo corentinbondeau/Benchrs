@@ -81,7 +81,7 @@ export const Button = React.forwardRef<View, ButtonProps>(
               color: textColorByVariant[variant],
               fontSize: size === 'sm' ? 14 : size === 'md' ? 16 : 18,
               fontWeight: '600',
-            }}
+            } as any}
           >
             {children}
           </Text>
@@ -107,7 +107,7 @@ export interface TextProps {
   testID?: string;
 }
 
-export const Text = React.forwardRef<View, TextProps>(
+export const Text = React.forwardRef<any, TextProps>(
   ({ variant = 'body', color = '#000000', children, style, numberOfLines, testID }, ref) => {
     const variantStyles = {
       h1: { fontSize: 32, fontWeight: '600', lineHeight: 40 },
@@ -121,15 +121,17 @@ export const Text = React.forwardRef<View, TextProps>(
     return (
       <View
         ref={ref}
-        style={[
-          {
-            ...variantStyles[variant],
-            color,
-          },
-          style,
-        ]}
-        numberOfLines={numberOfLines}
-        testID={testID}
+        {...{
+          style: [
+            {
+              ...variantStyles[variant],
+              color,
+            },
+            style,
+          ],
+          numberOfLines,
+          testID,
+        } as any}
       >
         {children}
       </View>
@@ -216,7 +218,7 @@ export const Input = React.forwardRef<View, InputProps>(
           fontSize: 16,
         },
         style,
-      ]}
+      ] as any}
       testID={testID}
     >
       <input

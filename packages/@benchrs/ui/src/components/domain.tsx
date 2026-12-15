@@ -57,7 +57,7 @@ export const EventCard: React.FC<EventCardProps> = ({
     </View>
     {large && event.score_us !== undefined && (
       <View style={{ marginTop: 12, backgroundColor: '#F5F5F5', padding: 12, borderRadius: 8 }}>
-        <Text variant="h2" style={{ textAlign: 'center' }}>
+        <Text variant="h2" style={{ textAlign: 'center' } as any}>
           {event.score_us} - {event.score_them}
         </Text>
       </View>
@@ -139,8 +139,8 @@ export const StatCard: React.FC<StatCardProps> = ({ label, value, unit, trend, i
       minHeight: 100,
     }}
   >
-    {icon && <Text style={{ fontSize: 24, marginBottom: 8 }}>{icon}</Text>}
-    <Text variant="h2" style={{ textAlign: 'center' }}>
+    {icon && <Text style={{ fontSize: 24, marginBottom: 8 } as any}>{icon}</Text>}
+    <Text variant="h2" style={{ textAlign: 'center' } as any}>
       {value}
     </Text>
     {unit && <Text variant="caption" color="#666666">{unit}</Text>}
@@ -189,7 +189,7 @@ export const FormationPlayer: React.FC<FormationPlayerProps> = ({
       transform: [{ translateX: -25 }, { translateY: -25 }],
     }}
   >
-    <Text variant="caption" color="#FFFFFF" style={{ textAlign: 'center' }}>
+    <Text variant="caption" color="#FFFFFF" style={{ textAlign: 'center' } as any}>
       {playerName ? playerName.substring(0, 3).toUpperCase() : '?'}
     </Text>
   </Pressable>
