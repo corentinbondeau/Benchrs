@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Benchrs Web",
+    "slug": "benchrs-web",
+    "version": "0.1.0",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTabletMode": true
+    },
+    "web": {
+      "favicon": "./favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router/plugin",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          }
+        }
+      ]
+    ],
+    "scheme": "benchrs",
+    "orientation": "portrait"
+  }
+}

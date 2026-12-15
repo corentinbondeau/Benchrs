@@ -2,17 +2,38 @@
   "name": "@benchrs/ui",
   "version": "1.0.0",
   "type": "module",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    },
+    "./theme": {
+      "import": "./src/theme/index.ts",
+      "types": "./src/theme/index.ts"
+    },
+    "./hooks": {
+      "import": "./src/hooks/index.ts",
+      "types": "./src/hooks/index.ts"
+    }
+  },
   "files": ["src/", "dist/"],
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "vitest"
+    "test": "vitest",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
-    "@benchrs/shared": "workspace:*"
+    "@benchrs/shared": "workspace:*",
+    "@benchrs/core": "workspace:*",
+    "react-native": "^0.73.0",
+    "react-native-web": "^0.19.0"
   },
   "devDependencies": {
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "@storybook/react-native": "^7.6.0",
+    "@storybook/addon-essentials": "^7.6.0"
   }
 }
