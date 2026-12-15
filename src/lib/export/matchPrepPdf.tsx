@@ -1,5 +1,5 @@
 import "server-only";
-import { Document, Page, Text, View, StyleSheet, Svg, Circle, Rect, Line } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Svg, Circle, Rect, Line, Image } from "@react-pdf/renderer";
 import React from "react";
 
 export interface MatchPrepPdfLineupPlayer {
@@ -459,10 +459,13 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
               <Text style={{ fontSize: 8.5, color: "#374151", lineHeight: 1.3 }}>
                 {data.prep.instructions}
               </Text>
-              {data.prep.instructions_schema && (
-                <Text style={{ fontSize: 8, color: "#059669", marginTop: 4, fontStyle: "italic" }}>
-                  → Schéma tactique disponible dans l'appli mobile
-                </Text>
+              {data.prep.instructions_schema_base64 && (
+                <View style={{ marginTop: 8 }}>
+                  <Image
+                    src={data.prep.instructions_schema_base64}
+                    style={{ width: "100%", height: 200 }}
+                  />
+                </View>
               )}
             </View>
           </View>
@@ -542,10 +545,13 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 {piece.note && (
                   <Text style={styles.setpieceText}>Note: {piece.note}</Text>
                 )}
-                {piece.schema && (
-                  <Text style={{ fontSize: 7.5, color: "#059669", marginTop: 2, fontStyle: "italic" }}>
-                    → Schéma disponible dans l'appli
-                  </Text>
+                {piece.schema_base64 && (
+                  <View style={{ marginTop: 6 }}>
+                    <Image
+                      src={piece.schema_base64}
+                      style={{ width: "100%", height: 150 }}
+                    />
+                  </View>
                 )}
               </View>
             ))}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthUser, isTeamCoach } from "@/lib/api-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { renderMatchPrepPdf, type MatchPrepPdfData } from "@/lib/export/matchPrepPdf";
+import { schematicToBase64 } from "@/lib/export/schematicToSvg";
 import { ALL_FORMATIONS } from "@/lib/lineup/formations";
 import type { ExerciseSchematic } from "@/types";
 
@@ -190,6 +191,15 @@ export async function POST(req: Request) {
     };
 
     const prepRaw = prepRes.data as any;
+    console.log("[prep-pdf] ✓ prepRaw fetched:", !!prepRaw);
+    if (prepRaw) {
+      console.log("[prep-pdf]   - objectives:", prepRaw.objectives?.length || 0);
+      console.log("[prep-pdf]   - instructions:", !!prepRaw.instructions);
+      console.log("[prep-pdf]   - instructions_schema:", !!prepRaw.instructions_schema);
+      console.log("[prep-pdf]   - opponent_strengths:", !!prepRaw.opponent_strengths);
+      console.log("[prep-pdf]   - opponent_weaknesses:", !!prepRaw.opponent_weaknesses);
+      console.log("[prep-pdf]   - set_pieces_data:", prepRaw.set_pieces_data?.length || 0);
+    }
     let prep: MatchPrepPdfData["prep"] = null;
 
     if (prepRaw) {
@@ -223,6 +233,14 @@ export async function POST(req: Request) {
           schema: sp.schema || null,
         })),
       };
+      console.log("[prep-pdf] ✓ prep constructed:", {
+        objectives: prep.objectives.length,
+        hasInstructions: !!prep.instructions,
+        hasInstructionsSchema: !!prep.instructions_schema,
+        hasOpponentStrengths: !!prep.opponent_strengths,
+        hasOpponentWeaknesses: !!prep.opponent_weaknesses,
+        setPieces: prep.set_pieces.length,
+      });
     }
 
     // Build PDF data
@@ -256,6 +274,28 @@ export async function POST(req: Request) {
         opponent: m.opponent || "?",
       }));
     console.log("[prep-pdf] recentMatches found:", recentMatches.length);
+
+    // Convert schemas to base64 for PDF rendering
+    if (prep && prep.instructions_schema) {
+      const base64 = schematicToBase64(prep.instructions_schema);
+      if (base64) {
+        (prep as any).instructions_schema_base64 = base64;
+        console.log("[prep-pdf] ✓ Instructions schema converted to base64");
+      }
+    }
+    
+    if (prep && prep.set_pieces.length > 0) {
+      for (let i = 0; i < prep.set_pieces.length; i++) {
+        const sp = prep.set_pieces[i];
+        if ((sp as any).schema) {
+          const base64 = schematicToBase64((sp as any).schema);
+          if (base64) {
+            (sp as any).schema_base64 = base64;
+          }
+        }
+      }
+      console.log("[prep-pdf] ✓ Set pieces schemas converted to base64");
+    }
 
     const pdfData: MatchPrepPdfData = {
       teamName: (teamRes.data as any)?.name || "Équipe",
