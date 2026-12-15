@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "node",
+    "allowJs": true,
+    "baseUrl": ".",
+    "paths": {
+      "@benchrs/core/*": ["packages/@benchrs/core/src/*"],
+      "@benchrs/data/*": ["packages/@benchrs/data/src/*"],
+      "@benchrs/ui/*": ["packages/@benchrs/ui/src/*"],
+      "@benchrs/shared/*": ["packages/@benchrs/shared/src/*"],
+      "@benchrs/backend/*": ["packages/@benchrs/backend/src/*"],
+      "@benchrs/ai/*": ["packages/@benchrs/ai/src/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "dist", ".next", "build"]
+}
