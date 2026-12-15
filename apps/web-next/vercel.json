@@ -1,0 +1,11 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "devCommand": "npm run dev",
+  "framework": "nextjs",
+  "env": {
+    "NEXT_PUBLIC_API_URL": "@vercel_api_url",
+    "NEXT_PUBLIC_SUPABASE_URL": "@vercel_supabase_url",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "@vercel_supabase_key"
+  }
+}

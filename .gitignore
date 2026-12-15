@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+pnpm-lock.yaml
+npm-shrinkwrap.json
+yarn.lock
+
+# Build artifacts
+dist/
+build/
+.next/
+.turbo/
+
+# Local env files
+.env.local
+.env.*.local
+.pnpm-debug.log
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Cache
+.eslintcache
+.prettierignore
+
+# Mobile/Expo
+.expo/
+.expo-shared/
+
+# Temporary
+.tmp/
+.cache/
+*.temp
+
+# Build info
+tsconfig.tsbuildinfo

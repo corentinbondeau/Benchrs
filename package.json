@@ -1,0 +1,26 @@
+{
+  "name": "benchrs-monorepo",
+  "version": "2.0.0",
+  "description": "Benchrs v2.0 - Unified mobile-first platform (React Native + Expo + Web)",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "packages/@benchrs/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

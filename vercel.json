@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "buildCommand": "cd apps/web-rn && npm install && expo export:web",
+  "outputDirectory": "apps/web-rn/dist",
+  "framework": "other",
+  "env": {
+    "NEXT_PUBLIC_API_URL": "@benchrs_api_url",
+    "NEXT_PUBLIC_ENVIRONMENT": "@benchrs_environment",
+    "NEXT_PUBLIC_SUPABASE_URL": "@benchrs_supabase_url",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "@benchrs_supabase_anon_key"
+  }
+}
