@@ -249,52 +249,62 @@ export async function POST(req: Request) {
     // Extract opponent stats from API response
     console.log("[prep-pdf] opponentStatsRes:", JSON.stringify(opponentStatsRes, null, 2));
     let opponentStats = null;
-    if (opponentStatsRes && !opponentStatsRes.error && opponentStatsRes.opponent) {
-      const opp = opponentStatsRes.opponent;
-      opponentStats = {
-        gf: opp.goals_for || 0,
-        ga: opp.goals_against || 0,
-        wins: opp.won || 0,
-        draws: opp.drawn || 0,
-        losses: opp.lost || 0,
-      };
-      console.log("[prep-pdf] opponentStats extracted:", opponentStats);
+    let recentMatches: { date: string; opponent: string }[] = [];
+    
+    if (opponentStatsRes && !opponentStatsRes.error) {
+      if (opponentStatsRes.opponent) {
+        const opp = opponentStatsRes.opponent;
+        opponentStats = {
+          gf: opp.goals_for || 0,
+          ga: opp.goals_against || 0,
+          wins: opp.won || 0,
+          draws: opp.drawn || 0,
+          losses: opp.lost || 0,
+        };
+        console.log("[prep-pdf] opponentStats extracted:", opponentStats);
+      }
+
+      if (opponentStatsRes.opponent_recent_matches && Array.isArray(opponentStatsRes.opponent_recent_matches)) {
+        recentMatches = opponentStatsRes.opponent_recent_matches
+          .slice(0, 5)
+          .map((m: any) => ({
+            date: m.date || "?",
+            opponent: m.opponent || "?",
+          }));
+        console.log("[prep-pdf] recentMatches found:", recentMatches.length);
+      }
     } else {
       console.log("[prep-pdf] ⚠️ No opponent stats found");
     }
-
-    // Extract recent matches against this opponent
-    console.log("[prep-pdf] recentMatchesRes.data length:", (recentMatchesRes.data || []).length);
-    console.log("[prep-pdf] event.opponent:", event.opponent);
-    const recentMatches = ((recentMatchesRes.data || []) as any[])
-      .filter((m) => m.opponent === event.opponent && m.id !== eventId)
-      .slice(0, 5)
-      .map((m) => ({
-        date: m.event_date ? new Date(m.event_date).toLocaleDateString("fr-FR") : "?",
-        opponent: m.opponent || "?",
-      }));
     console.log("[prep-pdf] recentMatches found:", recentMatches.length);
 
     // Convert schemas to base64 for PDF rendering
     if (prep && prep.instructions_schema) {
+      console.log("[prep-pdf] instructions_schema to convert:", JSON.stringify(prep.instructions_schema).substring(0, 200));
       const base64 = schematicToBase64(prep.instructions_schema);
       if (base64) {
         (prep as any).instructions_schema_base64 = base64;
         console.log("[prep-pdf] ✓ Instructions schema converted to base64");
+      } else {
+        console.log("[prep-pdf] ⚠️ Failed to convert instructions schema");
       }
     }
     
     if (prep && prep.set_pieces.length > 0) {
+      console.log("[prep-pdf] Converting", prep.set_pieces.length, "set pieces schemas");
       for (let i = 0; i < prep.set_pieces.length; i++) {
         const sp = prep.set_pieces[i];
         if ((sp as any).schema) {
+          console.log(`[prep-pdf] set_piece[${i}].schema:`, JSON.stringify((sp as any).schema).substring(0, 200));
           const base64 = schematicToBase64((sp as any).schema);
           if (base64) {
             (sp as any).schema_base64 = base64;
+            console.log(`[prep-pdf] ✓ Set piece [${i}] schema converted`);
+          } else {
+            console.log(`[prep-pdf] ⚠️ Failed to convert set piece [${i}] schema`);
           }
         }
       }
-      console.log("[prep-pdf] ✓ Set pieces schemas converted to base64");
     }
 
     const pdfData: MatchPrepPdfData = {
