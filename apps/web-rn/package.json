@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "expo web",
     "build": "expo export:web",
+    "vercel-build": "npm run build",
     "start": "expo start",
     "web": "expo export:web && serve dist",
     "lint": "eslint src/",

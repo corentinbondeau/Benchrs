@@ -1,0 +1,12 @@
+{
+  "presets": [
+    "babel-preset-expo",
+    ["@babel/preset-react", { "runtime": "automatic" }],
+    "@babel/preset-typescript"
+  ],
+  "plugins": [
+    "react-native-web",
+    "@babel/plugin-proposal-export-namespace-from",
+    "@babel/plugin-proposal-numeric-separator"
+  ]
+}
