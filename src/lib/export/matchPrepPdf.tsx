@@ -407,7 +407,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           {/* Stats Adversaire */}
           {data.opponentStats && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>STATS STATS {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
+              <Text style={styles.sectionTitle}>STATISTIQUES {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
               <View style={styles.grid}>
                 <View style={styles.gridItem}>
                   <Text style={styles.gridLabel}>Buts marqués</Text>
