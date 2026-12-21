@@ -788,10 +788,7 @@ export interface MatchPrep {
   team_id: string;
   objectives: string[];
   instructions: string | null;
-  instructions_schema?: ExerciseSchematic | null;
-  opponent_strengths: string | null;
-  opponent_weaknesses: string | null;
-  set_pieces_data?: MatchSetPiece[];
+  instructions_schema?: ExerciseSchematic | null;  set_pieces_data?: MatchSetPiece[];
   created_by: string | null;
   updated_at: string;
   created_at: string;

@@ -26,20 +26,15 @@ export interface MatchPrepPdfData {
   teamName: string;
   title: string;
   opponent: string | null;
-  opponentStats?: { gf: number; ga: number; wins: number; draws: number; losses: number } | null;
-  formationName?: string;
-  recentMatches?: { date: string; opponent: string }[];
   dateLabel: string;
   timeLabel: string;
   meetingTime: string | null;
   location: string | null;
   prep: any | null;
   lineup: MatchPrepPdfLineup | null;
-  lineupFieldSvg?: string;
   agenda: { time: string | null; label: string }[];
   checklist: string[];
   exportedAt: string;
-  temporaryShirtNumbers: { [playerId: string]: string };
 }
 
 // Styles de base
@@ -321,20 +316,18 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
               <View style={[styles.col50, styles.section]}>
                 <Text style={styles.sectionTitle}>TITULAIRES ({data.lineup.starters.length})</Text>
                 <View style={styles.sectionContent}>
-                  {data.lineup.starters.map((starter, idx) => {
-                    const num = data.temporaryShirtNumbers?.[starter.player.id] !== undefined
-                      ? data.temporaryShirtNumbers[starter.player.id]
-                      : (starter.player.number !== null ? String(starter.player.number) : "-");
-                    const captain = starter.player.captain ? " (C)" : "";
-                    return (
-                      <View key={idx} style={styles.playerItem}>
-                        <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
-                        <Text style={starter.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                          {starter.player.name}{captain}
-                        </Text>
-                      </View>
-                    );
-                  })}
+                   {data.lineup.starters.map((starter, idx) => {
+                     const num = starter.player.number !== null ? String(starter.player.number) : "-";
+                     const captain = starter.player.captain ? " (C)" : "";
+                     return (
+                       <View key={idx} style={styles.playerItem}>
+                         <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
+                         <Text style={starter.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                           {starter.player.name}{captain}
+                         </Text>
+                       </View>
+                     );
+                   })}
                 </View>
               </View>
             )}
@@ -344,20 +337,18 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
               <View style={[styles.col50, styles.section]}>
                 <Text style={styles.sectionTitle}>REMPLAÇANTS ({data.lineup.bench.length})</Text>
                 <View style={styles.sectionContent}>
-                  {data.lineup.bench.map((player, idx) => {
-                    const num = data.temporaryShirtNumbers?.[player.id] !== undefined
-                      ? data.temporaryShirtNumbers[player.id]
-                      : (player.number !== null ? String(player.number) : "-");
-                    const captain = player.captain ? " (C)" : "";
-                    return (
-                      <View key={idx} style={styles.playerItem}>
-                        <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
-                        <Text style={player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                          {player.name}{captain}
-                        </Text>
-                      </View>
-                    );
-                  })}
+                   {data.lineup.bench.map((player, idx) => {
+                     const num = player.number !== null ? String(player.number) : "-";
+                     const captain = player.captain ? " (C)" : "";
+                     return (
+                       <View key={idx} style={styles.playerItem}>
+                         <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
+                         <Text style={player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                           {player.name}{captain}
+                         </Text>
+                       </View>
+                     );
+                   })}
                 </View>
               </View>
             )}
@@ -391,58 +382,23 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
             </Svg>
           </View>
 
-          {/* Numéros positionnés */}
-          <View style={styles.section}>
-            <Text style={{ fontSize: 8, fontWeight: "bold" as const, marginBottom: 4 }}>Numéros: </Text>
-            <Text style={{ fontSize: 8, color: "#374151", lineHeight: 1.4 }}>
-              {data.lineup.starters
-                .map((p) => {
-                  const num = data.temporaryShirtNumbers?.[p.player.id] || p.player.number || "?";
-                  return `${num}`;
-                })
-                .join(" - ")}
-            </Text>
-          </View>
-
-          {/* Stats Adversaire */}
-          {data.opponentStats && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>STATISTIQUES {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
-              <View style={styles.grid}>
-                <View style={styles.gridItem}>
-                  <Text style={styles.gridLabel}>Buts marqués</Text>
-                  <Text style={styles.gridValue}>{data.opponentStats.gf}</Text>
-                </View>
-                <View style={styles.gridItem}>
-                  <Text style={styles.gridLabel}>Buts encaissés</Text>
-                  <Text style={styles.gridValue}>{data.opponentStats.ga}</Text>
-                </View>
-                <View style={styles.gridItem}>
-                  <Text style={styles.gridLabel}>Différence</Text>
-                  <Text style={styles.gridValue}>{data.opponentStats.gf - data.opponentStats.ga}</Text>
-                </View>
-              </View>
-              <View style={styles.grid}>
-                <View style={styles.gridItem}>
-                  <Text style={styles.gridLabel}>Victoires</Text>
-                  <Text style={styles.gridValue}>{data.opponentStats.wins}</Text>
-                </View>
-                <View style={styles.gridItem}>
-                  <Text style={styles.gridLabel}>Nuls</Text>
-                  <Text style={styles.gridValue}>{data.opponentStats.draws}</Text>
-                </View>
-                <View style={styles.gridItem}>
-                  <Text style={styles.gridLabel}>Défaites</Text>
-                  <Text style={styles.gridValue}>{data.opponentStats.losses}</Text>
-                </View>
-              </View>
+           {/* Numéros positionnés */}
+           <View style={styles.section}>
+             <Text style={{ fontSize: 8, fontWeight: "bold" as const, marginBottom: 4 }}>Numéros: </Text>
+             <Text style={{ fontSize: 8, color: "#374151", lineHeight: 1.4 }}>
+               {data.lineup.starters
+                 .map((p) => {
+                   const num = p.player.number || "?";
+                   return `${num}`;
+                 })
+                 .join(" - ")}
+             </Text>
             </View>
-          )}
 
-          <View style={styles.footer}>
-            <Text>📄 Généré le {data.exportedAt}</Text>
-          </View>
-        </Page>
+           <View style={styles.footer}>
+             <Text>📄 Généré le {data.exportedAt}</Text>
+           </View>
+         </Page>
       )}
 
       {/* PAGE 4 - Tactique & Historique */}
@@ -482,51 +438,12 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
               </View>
             </View>
           </View>
-        )}
+         )}
 
-        {/* Points forts adversaire */}
-        {data.prep?.opponent_strengths && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>FORCES FORCES ADVERSAIRE</Text>
-            <View style={styles.sectionContent}>
-              <Text style={{ fontSize: 8.5, color: "#dc2626", lineHeight: 1.3 }}>
-                {data.prep.opponent_strengths}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Faiblesses adversaire */}
-        {data.prep?.opponent_weaknesses && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>FAIBLESSES FAIBLESSES ADVERSAIRE</Text>
-            <View style={styles.sectionContent}>
-              <Text style={{ fontSize: 8.5, color: "#059669", lineHeight: 1.3 }}>
-                {data.prep.opponent_weaknesses}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Historique */}
-        {data.recentMatches && data.recentMatches.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>HISTORIQUE DERNIERS MATCHS vs {(data.opponent || "ADVERSAIRE").toUpperCase()}</Text>
-            <View style={styles.sectionContent}>
-              {data.recentMatches.map((match, idx) => (
-                <View key={idx} style={styles.row}>
-                  <Text style={styles.label}>{match.date}</Text>
-                  <Text style={styles.value}>{match.opponent}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
-
-        <View style={styles.footer}>
-          <Text>📄 Généré le {data.exportedAt}</Text>
-        </View>
-      </Page>
+         <View style={styles.footer}>
+           <Text>📄 Généré le {data.exportedAt}</Text>
+         </View>
+       </Page>
 
       {/* PAGE 5 - Coups de Pied Arrêtés */}
       {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (

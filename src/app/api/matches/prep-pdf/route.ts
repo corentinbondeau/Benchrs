@@ -17,7 +17,6 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     const teamId = body?.teamId as string | undefined;
     const eventId = body?.eventId as string | undefined;
-    const temporaryShirtNumbers = body?.temporaryShirtNumbers as { [playerId: string]: string } | undefined;
 
     if (!teamId || !eventId) {
       return NextResponse.json({ error: "teamId et eventId requis" }, { status: 400 });
@@ -46,7 +45,7 @@ export async function POST(req: Request) {
 
     // Fetch team, formation, attendances, prep, agenda, checklist
     console.log("[prep-pdf] ✓ Fetching related data...");
-    const [teamRes, formationRes, attendRes, prepRes, agendaRes, checklistRes, opponentStatsRes, recentMatchesRes] = await Promise.all([
+    const [teamRes, formationRes, attendRes, prepRes, agendaRes, checklistRes] = await Promise.all([
       admin.from("teams").select("name").eq("id", teamId).maybeSingle(),
       admin
         .from("formations")
@@ -72,20 +71,6 @@ export async function POST(req: Request) {
         .select("label, sort_order")
         .eq("event_id", eventId)
         .order("sort_order", { ascending: true }),
-      // Fetch opponent stats by calling the stats API
-      fetch(`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/matches/${eventId}/stats`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": req.headers.get("Authorization") || "" },
-        body: JSON.stringify({ teamId }),
-      }).then((res) => res.json()).catch(() => ({ error: "Could not fetch stats" })),
-      // Fetch recent matches against opponent
-      admin
-        .from("events")
-        .select("id, title, event_date, opponent, type")
-        .eq("team_id", teamId)
-        .eq("type", "match")
-        .order("event_date", { ascending: false })
-        .limit(10),
     ]);
 
     console.log("[prep-pdf] ✓ Data fetched");
@@ -196,8 +181,6 @@ export async function POST(req: Request) {
       console.log("[prep-pdf]   - objectives:", prepRaw.objectives?.length || 0);
       console.log("[prep-pdf]   - instructions:", !!prepRaw.instructions);
       console.log("[prep-pdf]   - instructions_schema:", !!prepRaw.instructions_schema);
-      console.log("[prep-pdf]   - opponent_strengths:", !!prepRaw.opponent_strengths);
-      console.log("[prep-pdf]   - opponent_weaknesses:", !!prepRaw.opponent_weaknesses);
       console.log("[prep-pdf]   - set_pieces_data:", prepRaw.set_pieces_data?.length || 0);
     }
     let prep: MatchPrepPdfData["prep"] = null;
@@ -224,8 +207,6 @@ export async function POST(req: Request) {
           : [],
         instructions: prepRaw.instructions || null,
         instructions_schema: prepRaw.instructions_schema || null,
-        opponent_strengths: prepRaw.opponent_strengths || null,
-        opponent_weaknesses: prepRaw.opponent_weaknesses || null,
         set_pieces: setPiecesRaw.map((sp) => ({
           label: SET_PIECE_LABELS[sp.type || ""] || "Coup de pied arrêté",
           takers: (sp.taker_ids || []).map((id: string) => nameOf(id)),
@@ -237,46 +218,12 @@ export async function POST(req: Request) {
         objectives: prep.objectives.length,
         hasInstructions: !!prep.instructions,
         hasInstructionsSchema: !!prep.instructions_schema,
-        hasOpponentStrengths: !!prep.opponent_strengths,
-        hasOpponentWeaknesses: !!prep.opponent_weaknesses,
         setPieces: prep.set_pieces.length,
       });
     }
 
     // Build PDF data
     console.log("[prep-pdf] ✓ Building PDF data...");
-    
-    // Extract opponent stats from API response
-    console.log("[prep-pdf] opponentStatsRes:", JSON.stringify(opponentStatsRes, null, 2));
-    let opponentStats = null;
-    let recentMatches: { date: string; opponent: string }[] = [];
-    
-    if (opponentStatsRes && !opponentStatsRes.error) {
-      if (opponentStatsRes.opponent) {
-        const opp = opponentStatsRes.opponent;
-        opponentStats = {
-          gf: opp.goals_for || 0,
-          ga: opp.goals_against || 0,
-          wins: opp.won || 0,
-          draws: opp.drawn || 0,
-          losses: opp.lost || 0,
-        };
-        console.log("[prep-pdf] opponentStats extracted:", opponentStats);
-      }
-
-      if (opponentStatsRes.opponent_recent_matches && Array.isArray(opponentStatsRes.opponent_recent_matches)) {
-        recentMatches = opponentStatsRes.opponent_recent_matches
-          .slice(0, 5)
-          .map((m: any) => ({
-            date: m.date || "?",
-            opponent: m.opponent || "?",
-          }));
-        console.log("[prep-pdf] recentMatches found:", recentMatches.length);
-      }
-    } else {
-      console.log("[prep-pdf] ⚠️ No opponent stats found");
-    }
-    console.log("[prep-pdf] recentMatches found:", recentMatches.length);
 
     // Convert schemas to base64 for PDF rendering
     if (prep && prep.instructions_schema) {
@@ -311,29 +258,22 @@ export async function POST(req: Request) {
       teamName: (teamRes.data as any)?.name || "Équipe",
       title: (event.title as string) || "Match",
       opponent: (event.opponent as string | null) ?? null,
-      opponentStats: opponentStats,
-      formationName: (formationRes.data as any)?.name || "Formation",
-      recentMatches: recentMatches,
       dateLabel,
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,
       location: (event.location as string | null) ?? null,
-      prep: prep, // ✅ Réactivé
-      lineup: lineup, // ✅ Réactivé
-      lineupFieldSvg: undefined,
+      prep: prep,
+      lineup: lineup,
       agenda: ((agendaRes.data || []) as any[]).map((a) => ({
         time: a.agenda_time,
         label: a.label,
       })),
       checklist: ((checklistRes.data || []) as any[]).map((c) => c.label),
       exportedAt: new Date().toLocaleDateString("fr-FR"),
-      temporaryShirtNumbers: temporaryShirtNumbers || {},
     };
     
     console.log("[prep-pdf] pdfData summary:", {
       opponent: pdfData.opponent,
-      hasOpponentStats: !!pdfData.opponentStats,
-      recentMatchesCount: pdfData.recentMatches?.length || 0,
       hasPrep: !!pdfData.prep,
       prepObjectives: pdfData.prep?.objectives?.length || 0,
       hasLineup: !!pdfData.lineup,

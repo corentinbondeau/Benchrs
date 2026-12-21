@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api-client";
 import { fetchTeamActivePlayers } from "@/lib/players";
-import { useMatchStatistics } from "@/hooks/useMatchStatistics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,10 +24,7 @@ import { PitchField } from "@/components/match/PitchField";
 import { PitchSVG } from "@/components/lineup/PitchSVG";
 import { LineupNumberEditor } from "@/components/match/LineupNumberEditor";
 import { SetPieceTemplatePicker } from "@/components/match/SetPieceTemplatePicker";
-import { OpponentComparisonCard, type OpponentComparison } from "@/components/match/OpponentComparisonCard";
-import { MatchStatisticsCard } from "@/components/match/MatchStatisticsCard";
-import { DofaTeamStatisticsCard } from "@/components/match/DofaTeamStatisticsCard";
-import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Trophy, Users, AlertCircle } from "lucide-react";
+import { FileDown, Loader2, Lock, Plus, Save, Shapes, Trash2, X, Users, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { ExerciseSchematic, MatchPrep, MatchSetPiece, MatchSetPieceType, Profile, Formation, Event } from "@/types";
 import { type SetPieceTemplate } from "@/lib/set-pieces/templates";
@@ -42,19 +38,13 @@ interface MatchPrepCardProps {
 interface PrepForm {
   objectives: string[];
   instructions: string;
-  instructions_schema: ExerciseSchematic | null;
-  opponent_strengths: string;
-  opponent_weaknesses: string;
-  set_pieces: MatchSetPiece[];
+  instructions_schema: ExerciseSchematic | null;  set_pieces: MatchSetPiece[];
 }
 
 const EMPTY_PREP: PrepForm = {
   objectives: [],
   instructions: "",
-  instructions_schema: null,
-  opponent_strengths: "",
-  opponent_weaknesses: "",
-  set_pieces: [],
+  instructions_schema: null,  set_pieces: [],
 };
 
 const SET_PIECE_TYPES: { value: MatchSetPieceType; label: string }[] = [
@@ -74,10 +64,7 @@ function toForm(prep: MatchPrep | null): PrepForm {
   return {
     objectives: Array.isArray(prep.objectives) ? prep.objectives : [],
     instructions: prep.instructions ?? "",
-    instructions_schema: prep.instructions_schema ?? null,
-    opponent_strengths: prep.opponent_strengths ?? "",
-    opponent_weaknesses: prep.opponent_weaknesses ?? "",
-    set_pieces: Array.isArray(prep.set_pieces_data) ? prep.set_pieces_data : [],
+    instructions_schema: prep.instructions_schema ?? null,    set_pieces: Array.isArray(prep.set_pieces_data) ? prep.set_pieces_data : [],
   };
 }
 
@@ -89,10 +76,7 @@ function isEmpty(form: PrepForm): boolean {
   return (
     form.objectives.length === 0 &&
     !form.instructions.trim() &&
-    !hasSchema(form.instructions_schema) &&
-    !form.opponent_strengths.trim() &&
-    !form.opponent_weaknesses.trim() &&
-    form.set_pieces.length === 0
+    !hasSchema(form.instructions_schema) &&    form.set_pieces.length === 0
   );
 }
 
@@ -118,16 +102,12 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
   const [objectiveInput, setObjectiveInput] = useState("");
   const [newSetPieceType, setNewSetPieceType] = useState<MatchSetPieceType>("free_kick_left");
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
-  const [schematicEdit, setSchematicEdit] = useState<{
-    target: "instructions" | string;
-    schema: ExerciseSchematic;
-  } | null>(null);
-  const [temporaryShirtNumbers, setTemporaryShirtNumbers] = useState<{ [playerId: string]: string }>({});
-  const [presentPlayers, setPresentPlayers] = useState<string[]>([]);
-  const [editingBench, setEditingBench] = useState<{ playerId: string; number: string } | null>(null);
-
-  // Charger les statistiques des équipes
-  const { stats: matchStats } = useMatchStatistics(eventId, teamId);
+   const [schematicEdit, setSchematicEdit] = useState<{
+     target: "instructions" | string;
+     schema: ExerciseSchematic;
+   } | null>(null);
+   const [presentPlayers, setPresentPlayers] = useState<string[]>([]);
+   const [editingBench, setEditingBench] = useState<{ playerId: string; number: string } | null>(null);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -299,10 +279,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           team_id: teamId,
           objectives: form.objectives,
           instructions: form.instructions.trim() || null,
-          instructions_schema: form.instructions_schema,
-          opponent_strengths: form.opponent_strengths.trim() || null,
-          opponent_weaknesses: form.opponent_weaknesses.trim() || null,
-          set_pieces_data: form.set_pieces,
+          instructions_schema: form.instructions_schema,          set_pieces_data: form.set_pieces,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "event_id" }
@@ -317,14 +294,14 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
     }
   }
 
-  async function exportPdf() {
-    setExporting(true);
-    try {
-      const res = await authFetch("/api/matches/prep-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId, eventId, temporaryShirtNumbers }),
-      });
+   async function exportPdf() {
+     setExporting(true);
+     try {
+       const res = await authFetch("/api/matches/prep-pdf", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+         body: JSON.stringify({ teamId, eventId }),
+       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Export impossible");
       const byteString = atob((data.pdf as string).split(",")[1]);
@@ -418,71 +395,16 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                 </p>
               </div>
             </div>
-          </div>
-        )}
+           </div>
+         )}
 
-        {/* Statistiques des équipes — DOFA */}
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-[var(--color-royal)]" />
-            <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Statistiques DOFA
-            </p>
-          </div>
-          
-          {matchStats.loading ? (
-            <div className="flex items-center justify-center py-6 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              Chargement statistiques...
-            </div>
-          ) : matchStats.error ? (
-            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
-              <p className="text-sm text-amber-700">⚠️ {matchStats.error}</p>
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {/* Notre équipe */}
-              {matchStats.our_team || matchStats.our_recent_matches ? (
-                <DofaTeamStatisticsCard
-                  teamName="Notre équipe"
-                  stats={matchStats.our_team}
-                  recentMatches={matchStats.our_recent_matches}
-                  isOurTeam
-                />
-              ) : (
-                <Card>
-                  <CardContent className="py-4 text-sm text-muted-foreground">
-                    Aucune statistique pour notre équipe
-                  </CardContent>
-                </Card>
-              )}
-              
-              {/* Adversaire */}
-              {matchStats.opponent || matchStats.opponent_recent_matches ? (
-                <DofaTeamStatisticsCard
-                  teamName={event?.opponent || "Adversaire"}
-                  stats={matchStats.opponent}
-                  recentMatches={matchStats.opponent_recent_matches}
-                  isOurTeam={false}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="py-4 text-sm text-muted-foreground">
-                    Aucune statistique pour l'adversaire
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          )}
-        </div>
+         {readOnly && isEmpty(form) && (
+           <p className="text-sm text-muted-foreground">
+             Le coach n&apos;a pas encore renseigné la préparation de ce match.
+           </p>
+         )}
 
-        {readOnly && isEmpty(form) && (
-          <p className="text-sm text-muted-foreground">
-            Le coach n&apos;a pas encore renseigné la préparation de ce match.
-          </p>
-        )}
-
-        {/* Objectifs */}
+         {/* Objectifs */}
         <div className="space-y-2">
           <Label>Objectifs du match</Label>
           {readOnly ? (
@@ -602,24 +524,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                     </div>
                     {/* SVG markings (identical to LineupEditor) */}
                     <PitchSVG />
-                    {/* Overlay for editable shirt numbers */}
-                    {!readOnly && (
-                      <LineupNumberEditor
-                        positions={positions}
-                        players={players}
-                        temporaryShirtNumbers={temporaryShirtNumbers}
-                        onUpdateNumber={(playerId, number) => {
-                          setTemporaryShirtNumbers((prev) => ({
-                            ...prev,
-                            [playerId]: number,
-                          }));
-                        }}
-                        readOnly={readOnly}
-                        svgWidth={300}
-                        svgHeight={450}
-                      />
-                    )}
-                  </div>
+                   </div>
 
                   {/* Remplaçants (banc) */}
                   {bench && bench.length > 0 && (
@@ -630,33 +535,33 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                           if (!playerId) return null;
                           const player = players.find((p) => p.id === playerId);
                           if (!player) return null;
-                          return (
-                            <div key={idx} className="relative">
-                               <button
-                                 onClick={() => {
-                                   setEditingBench({
-                                     playerId,
-                                     number: temporaryShirtNumbers[playerId] || player.shirt_number?.toString() || "",
-                                   });
-                                 }}
-                                 className="w-full flex items-center gap-2 p-3 rounded-lg border-2 border-[#2563EB] bg-blue-50/50 hover:bg-blue-100/50 transition-colors group text-left"
-                               >
-                                 <div className="flex-1 min-w-0">
-                                   <p className="text-sm font-semibold text-foreground truncate">
-                                     {player.first_name} {player.last_name}
-                                   </p>
-                                   <p className="text-xs font-bold text-[#2563EB]">
-                                     #{temporaryShirtNumbers[playerId] || player.shirt_number || "?"}
-                                   </p>
-                                 </div>
-                                 {!readOnly && (
-                                   <div className="text-lg text-[#2563EB] opacity-70 group-hover:opacity-100 transition-opacity">
-                                     ✏️
-                                   </div>
-                                 )}
-                               </button>
-                            </div>
-                          );
+                           return (
+                             <div key={idx} className="relative">
+                                <button
+                                  onClick={() => {
+                                    setEditingBench({
+                                      playerId,
+                                      number: player.shirt_number?.toString() || "",
+                                    });
+                                  }}
+                                  className="w-full flex items-center gap-2 p-3 rounded-lg border-2 border-[#2563EB] bg-blue-50/50 hover:bg-blue-100/50 transition-colors group text-left"
+                                >
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-foreground truncate">
+                                      {player.first_name} {player.last_name}
+                                    </p>
+                                    <p className="text-xs font-bold text-[#2563EB]">
+                                      #{player.shirt_number || "?"}
+                                    </p>
+                                  </div>
+                                  {!readOnly && (
+                                    <div className="text-lg text-[#2563EB] opacity-70 group-hover:opacity-100 transition-opacity">
+                                      ✏️
+                                    </div>
+                                  )}
+                                </button>
+                             </div>
+                           );
                         })}
                       </div>
                     </div>
@@ -712,49 +617,8 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
           </div>
         )}
 
-        {/* Analyse adversaire */}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {/* Opponent Comparison Card */}
-          <OpponentComparisonCard
-            opponent={opponent}
-            ourFormation={formation?.name}
-            loading={loading}
-          />
-
-          {/* Text analysis */}
-          <div className="space-y-1.5">
-            {readOnly ? (
-              <>
-                <ReadBlock label="Points forts adverse" value={form.opponent_strengths} />
-                <ReadBlock label="Points faibles adverse" value={form.opponent_weaknesses} />
-              </>
-            ) : (
-              <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="prep-strengths">Points forts adverse</Label>
-                  <Textarea
-                    id="prep-strengths"
-                    value={form.opponent_strengths}
-                    onChange={(e) => setField("opponent_strengths", e.target.value)}
-                    rows={2}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="prep-weaknesses">Points faibles adverse</Label>
-                  <Textarea
-                    id="prep-weaknesses"
-                    value={form.opponent_weaknesses}
-                    onChange={(e) => setField("opponent_weaknesses", e.target.value)}
-                    rows={2}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Coups de pied arrêtés */}
-        <div className="space-y-2">
+         {/* Coups de pied arrêtés */}
+         <div className="space-y-2">
           <Label>Coups de pied arrêtés</Label>
 
           {form.set_pieces.length === 0 && readOnly && (
