@@ -35,6 +35,7 @@ export interface MatchPrepPdfData {
   agenda: { time: string | null; label: string }[];
   checklist: string[];
   exportedAt: string;
+  temporaryShirtNumbers: { [playerId: string]: string };
 }
 
 // Styles de base
@@ -317,7 +318,9 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 <Text style={styles.sectionTitle}>TITULAIRES ({data.lineup.starters.length})</Text>
                 <View style={styles.sectionContent}>
                    {data.lineup.starters.map((starter, idx) => {
-                     const num = starter.player.number !== null ? String(starter.player.number) : "-";
+                     const num = data.temporaryShirtNumbers?.[starter.player.id] !== undefined
+                       ? data.temporaryShirtNumbers[starter.player.id]
+                       : (starter.player.number !== null ? String(starter.player.number) : "-");
                      const captain = starter.player.captain ? " (C)" : "";
                      return (
                        <View key={idx} style={styles.playerItem}>
@@ -338,7 +341,9 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 <Text style={styles.sectionTitle}>REMPLAÇANTS ({data.lineup.bench.length})</Text>
                 <View style={styles.sectionContent}>
                    {data.lineup.bench.map((player, idx) => {
-                     const num = player.number !== null ? String(player.number) : "-";
+                     const num = data.temporaryShirtNumbers?.[player.id] !== undefined
+                       ? data.temporaryShirtNumbers[player.id]
+                       : (player.number !== null ? String(player.number) : "-");
                      const captain = player.captain ? " (C)" : "";
                      return (
                        <View key={idx} style={styles.playerItem}>
@@ -382,18 +387,18 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
             </Svg>
           </View>
 
-           {/* Numéros positionnés */}
-           <View style={styles.section}>
-             <Text style={{ fontSize: 8, fontWeight: "bold" as const, marginBottom: 4 }}>Numéros: </Text>
-             <Text style={{ fontSize: 8, color: "#374151", lineHeight: 1.4 }}>
-               {data.lineup.starters
-                 .map((p) => {
-                   const num = p.player.number || "?";
-                   return `${num}`;
-                 })
-                 .join(" - ")}
-             </Text>
-            </View>
+            {/* Numéros positionnés */}
+            <View style={styles.section}>
+              <Text style={{ fontSize: 8, fontWeight: "bold" as const, marginBottom: 4 }}>Numéros: </Text>
+              <Text style={{ fontSize: 8, color: "#374151", lineHeight: 1.4 }}>
+                {data.lineup.starters
+                  .map((p) => {
+                    const num = data.temporaryShirtNumbers?.[p.player.id] || p.player.number || "?";
+                    return `${num}`;
+                  })
+                  .join(" - ")}
+              </Text>
+             </View>
 
            <View style={styles.footer}>
              <Text>📄 Généré le {data.exportedAt}</Text>

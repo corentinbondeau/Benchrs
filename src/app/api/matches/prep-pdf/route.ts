@@ -17,6 +17,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     const teamId = body?.teamId as string | undefined;
     const eventId = body?.eventId as string | undefined;
+    const temporaryShirtNumbers = body?.temporaryShirtNumbers as { [playerId: string]: string } | undefined;
 
     if (!teamId || !eventId) {
       return NextResponse.json({ error: "teamId et eventId requis" }, { status: 400 });
@@ -270,6 +271,7 @@ export async function POST(req: Request) {
       })),
       checklist: ((checklistRes.data || []) as any[]).map((c) => c.label),
       exportedAt: new Date().toLocaleDateString("fr-FR"),
+      temporaryShirtNumbers: temporaryShirtNumbers || {},
     };
     
     console.log("[prep-pdf] pdfData summary:", {

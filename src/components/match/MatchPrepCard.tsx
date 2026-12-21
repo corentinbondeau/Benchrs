@@ -105,6 +105,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
      target: "instructions" | string;
      schema: ExerciseSchematic;
    } | null>(null);
+   const [temporaryShirtNumbers, setTemporaryShirtNumbers] = useState<{ [playerId: string]: string }>({});
    const [presentPlayers, setPresentPlayers] = useState<string[]>([]);
    const [editingBench, setEditingBench] = useState<{ playerId: string; number: string } | null>(null);
 
@@ -291,7 +292,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
        const res = await authFetch("/api/matches/prep-pdf", {
          method: "POST",
          headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ teamId, eventId }),
+         body: JSON.stringify({ teamId, eventId, temporaryShirtNumbers }),
        });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Export impossible");
@@ -515,6 +516,23 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                     </div>
                     {/* SVG markings (identical to LineupEditor) */}
                     <PitchSVG />
+                    {/* Overlay for editable shirt numbers */}
+                    {!readOnly && (
+                      <LineupNumberEditor
+                        positions={positions}
+                        players={players}
+                        temporaryShirtNumbers={temporaryShirtNumbers}
+                        onUpdateNumber={(playerId, number) => {
+                          setTemporaryShirtNumbers((prev) => ({
+                            ...prev,
+                            [playerId]: number,
+                          }));
+                        }}
+                        readOnly={readOnly}
+                        svgWidth={300}
+                        svgHeight={450}
+                      />
+                    )}
                    </div>
 
                   {/* Remplaçants (banc) */}
@@ -532,7 +550,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                                   onClick={() => {
                                     setEditingBench({
                                       playerId,
-                                      number: player.shirt_number?.toString() || "",
+                                      number: temporaryShirtNumbers[playerId] || player.shirt_number?.toString() || "",
                                     });
                                   }}
                                   className="w-full flex items-center gap-2 p-3 rounded-lg border-2 border-[#2563EB] bg-blue-50/50 hover:bg-blue-100/50 transition-colors group text-left"
@@ -542,7 +560,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
                                       {player.first_name} {player.last_name}
                                     </p>
                                     <p className="text-xs font-bold text-[#2563EB]">
-                                      #{player.shirt_number || "?"}
+                                      #{temporaryShirtNumbers[playerId] || player.shirt_number || "?"}
                                     </p>
                                   </div>
                                   {!readOnly && (
@@ -820,7 +838,13 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
               type="button"
               className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white"
               onClick={() => {
-                setEditingBench(null);
+                if (editingBench) {
+                  setTemporaryShirtNumbers((prev) => ({
+                    ...prev,
+                    [editingBench.playerId]: editingBench.number,
+                  }));
+                  setEditingBench(null);
+                }
               }}
             >
               Confirmer
