@@ -259,6 +259,7 @@ export async function POST(req: Request) {
       teamName: (teamRes.data as any)?.name || "Équipe",
       title: (event.title as string) || "Match",
       opponent: (event.opponent as string | null) ?? null,
+      formationName: (formationRes.data as any)?.name || "Formation",
       dateLabel,
       timeLabel,
       meetingTime: event.meeting_time ? String(event.meeting_time).slice(0, 5) : null,

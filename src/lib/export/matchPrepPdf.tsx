@@ -26,6 +26,7 @@ export interface MatchPrepPdfData {
   teamName: string;
   title: string;
   opponent: string | null;
+  formationName?: string;
   dateLabel: string;
   timeLabel: string;
   meetingTime: string | null;
