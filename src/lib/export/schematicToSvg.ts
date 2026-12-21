@@ -1,4 +1,4 @@
-import type { ExerciseSchematic } from "@/types";
+import type { ExerciseSchematic, SchematicView } from "@/types";
 
 export const TEAM_COLORS: Record<string, string> = {
   att: "#DC2626",
@@ -11,12 +11,23 @@ export const TEAM_COLORS: Record<string, string> = {
   black: "#2C3E50",
 };
 
+// Vue dimensions - correspond à SCHEMATIC_VIEWS
+const VIEW_DIMENSIONS: Record<SchematicView, { w: number; h: number }> = {
+  full: { w: 300, h: 450 },
+  half: { w: 300, h: 450 },
+  third: { w: 300, h: 450 },
+  h_full: { w: 450, h: 300 },
+  h_half: { w: 450, h: 300 },
+};
+
 /**
- * Génère un SVG string simple du schéma
+ * Génère un SVG string du schéma avec le bon terrain
  */
 export function generateSvg(schema: ExerciseSchematic): string {
-  const width = 600;
-  const height = 400;
+  const view = schema.view || "full";
+  const dims = VIEW_DIMENSIONS[view] || VIEW_DIMENSIONS["full"];
+  const width = dims.w;
+  const height = dims.h;
   const paddingX = 40;
   const paddingY = 30;
   const fieldW = width - 2 * paddingX;
@@ -30,8 +41,14 @@ export function generateSvg(schema: ExerciseSchematic): string {
   // Field (grass)
   svg += `<rect x="${paddingX}" y="${paddingY}" width="${fieldW}" height="${fieldH}" fill="#7FBA00" stroke="#333" stroke-width="2"/>`;
   
-  // Field center line
-  svg += `<line x1="${paddingX + fieldW / 2}" y1="${paddingY}" x2="${paddingX + fieldW / 2}" y2="${paddingY + fieldH}" stroke="#fff" stroke-width="1"/>`;
+  // Field center line (vertical ou horizontal selon la vue)
+  if (view.startsWith("h_")) {
+    // Horizontal views - center line is horizontal
+    svg += `<line x1="${paddingX}" y1="${paddingY + fieldH / 2}" x2="${paddingX + fieldW}" y2="${paddingY + fieldH / 2}" stroke="#fff" stroke-width="1"/>`;
+  } else {
+    // Vertical views - center line is vertical
+    svg += `<line x1="${paddingX + fieldW / 2}" y1="${paddingY}" x2="${paddingX + fieldW / 2}" y2="${paddingY + fieldH}" stroke="#fff" stroke-width="1"/>`;
+  }
 
   // Render elements
   for (const el of schema.elements || []) {
