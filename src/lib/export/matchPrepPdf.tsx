@@ -379,7 +379,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 </View>
 
                 {piecesOnPage.map((piece, idx) => (
-                  <View key={idx} style={{ height: 360, marginBottom: 10, paddingBottom: 10, borderBottom: "1px solid #e5e7eb" }}>
+                  <View key={idx} style={{ height: 360, marginBottom: 10, paddingBottom: 10, borderBottom: idx === piecesOnPage.length - 1 ? "none" : "1px solid #e5e7eb" }}>
                     <Text style={styles.setpieceTitle}>{piece.label}</Text>
                     {piece.takers && piece.takers.length > 0 && (
                       <Text style={styles.setpieceText}>Tireurs: {piece.takers.join(", ")}</Text>
