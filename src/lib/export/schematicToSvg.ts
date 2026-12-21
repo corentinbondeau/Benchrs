@@ -186,8 +186,9 @@ export function generateLineupSvg(starters: Array<{ player: { number: number | n
     const shirtNum = temporaryShirtNumbers?.[starter.player.id] 
       ? String(temporaryShirtNumbers[starter.player.id])
       : (starter.player.number !== null ? String(starter.player.number) : "?");
-    const x = starter.x;
-    const y = starter.y;
+    // Convert percentage coordinates to SVG coordinates
+    const x = (starter.x / 100) * width;
+    const y = (starter.y / 100) * height;
     
     // Player circle
     svg += `<circle cx="${x}" cy="${y}" r="10" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5"/>`;
