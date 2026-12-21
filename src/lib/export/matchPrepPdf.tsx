@@ -315,7 +315,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
 
           {/* Terrain SVG avec joueurs positionnés */}
           {data.lineup_base64 && (
-            <View style={{ marginBottom: 15, aspectRatio: "2 / 3", maxHeight: 300 }}>
+            <View style={{ marginBottom: 15, height: 250 }}>
               <Image
                 src={data.lineup_base64}
                 style={{ width: "100%", height: "100%" }}
@@ -363,7 +363,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 {data.prep.instructions}
               </Text>
               {data.prep.instructions_schema_base64 && (
-                <View style={{ marginTop: 10, flex: 1 }}>
+                <View style={{ marginTop: 10 }}>
                   <Image
                     src={data.prep.instructions_schema_base64}
                     style={{ width: "100%", height: 350 }}
