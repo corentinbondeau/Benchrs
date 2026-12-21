@@ -95,7 +95,6 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
   const [players, setPlayers] = useState<Profile[]>([]);
   const [formation, setFormation] = useState<Formation | null>(null);
   const [event, setEvent] = useState<Event | null>(null);
-  const [opponent, setOpponent] = useState<OpponentComparison | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -152,14 +151,6 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
         setFormation(loadedFormation);
         setEvent(loadedEvent);
         setPresentPlayers(loadedPresentPlayers);
-
-        // Parse opponent data from event
-        if (loadedEvent && loadedEvent.opponent) {
-          setOpponent({
-            name: loadedEvent.opponent,
-            formation: undefined, // Formation data not available on Event type
-          });
-        }
 
         setLoading(false);
       })
