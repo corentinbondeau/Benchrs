@@ -820,13 +820,7 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
               type="button"
               className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white"
               onClick={() => {
-                if (editingBench) {
-                  setTemporaryShirtNumbers((prev) => ({
-                    ...prev,
-                    [editingBench.playerId]: editingBench.number,
-                  }));
-                  setEditingBench(null);
-                }
+                setEditingBench(null);
               }}
             >
               Confirmer
