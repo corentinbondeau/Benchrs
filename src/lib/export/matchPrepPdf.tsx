@@ -301,12 +301,12 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
             <Text style={styles.headerSubtitle}>{data.lineup.formationName}</Text>
           </View>
 
-          {/* Terrain SVG avec joueurs positionnés - pleine page */}
+          {/* Terrain SVG avec joueurs positionnés */}
           {data.lineup_base64 && (
-            <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+            <View style={{ height: 320, marginBottom: 10 }}>
               <Image
                 src={data.lineup_base64}
-                style={{ width: "100%", height: "80%" }}
+                style={{ width: "100%", height: "100%" }}
               />
             </View>
           )}
@@ -342,9 +342,9 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           <Text style={styles.headerTitle}>TACTIQUE & HISTORIQUE</Text>
         </View>
 
-        {/* Instructions avec schéma en pleine page */}
+        {/* Instructions avec schéma */}
         {data.prep?.instructions && (
-          <View style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+          <>
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>INSTRUCTIONS</Text>
               <View style={styles.sectionContent}>
@@ -354,18 +354,18 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
               </View>
             </View>
             {data.prep.instructions_schema_base64 && (
-              <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+              <View style={{ height: 400 }}>
                 <Image
                   src={data.prep.instructions_schema_base64}
                   style={{ width: "100%", height: "100%" }}
                 />
               </View>
             )}
-          </View>
+          </>
         )}
       </Page>
 
-      {/* PAGE 4 - Coups de Pied Arrêtés */}
+      {/* PAGE 4+ - Coups de Pied Arrêtés */}
       {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (
         <>
           {/* Paginer les coups de pied - 2 par page */}
@@ -378,27 +378,25 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                   <Text style={styles.headerTitle}>PLAN COUPS DE PIED ARRÊTÉS</Text>
                 </View>
 
-                <View style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
-                  {piecesOnPage.map((piece, idx) => (
-                    <View key={idx} style={{ flex: 1, display: "flex", flexDirection: "column", border: "1px solid #e5e7eb", padding: 10 }}>
-                      <Text style={styles.setpieceTitle}>{piece.label}</Text>
-                      {piece.takers && piece.takers.length > 0 && (
-                        <Text style={styles.setpieceText}>Tireurs: {piece.takers.join(", ")}</Text>
-                      )}
-                      {piece.note && (
-                        <Text style={styles.setpieceText}>Note: {piece.note}</Text>
-                      )}
-                      {piece.schema_base64 && (
-                        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", marginTop: 6 }}>
-                          <Image
-                            src={piece.schema_base64}
-                            style={{ width: "100%", height: "100%" }}
-                          />
-                        </View>
-                      )}
-                    </View>
-                  ))}
-                </View>
+                {piecesOnPage.map((piece, idx) => (
+                  <View key={idx} style={{ height: 310, marginBottom: 10, paddingBottom: 10, borderBottom: "1px solid #e5e7eb" }}>
+                    <Text style={styles.setpieceTitle}>{piece.label}</Text>
+                    {piece.takers && piece.takers.length > 0 && (
+                      <Text style={styles.setpieceText}>Tireurs: {piece.takers.join(", ")}</Text>
+                    )}
+                    {piece.note && (
+                      <Text style={styles.setpieceText}>Note: {piece.note}</Text>
+                    )}
+                    {piece.schema_base64 && (
+                      <View style={{ height: 280, marginTop: 6 }}>
+                        <Image
+                          src={piece.schema_base64}
+                          style={{ width: "100%", height: "100%" }}
+                        />
+                      </View>
+                    )}
+                  </View>
+                ))}
 
                 <View style={styles.footer}>
                   <Text></Text>
