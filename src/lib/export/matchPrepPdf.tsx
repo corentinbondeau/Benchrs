@@ -288,18 +288,6 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           </View>
         )}
 
-        {/* Instructions */}
-        {data.prep?.instructions && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>DETAILS INSTRUCTIONS</Text>
-            <View style={styles.sectionContent}>
-              <Text style={{ fontSize: 8.5, color: "#374151", lineHeight: 1.3 }}>
-                {data.prep.instructions}
-              </Text>
-            </View>
-          </View>
-        )}
-
         <View style={styles.footer}>
           <Text></Text>
         </View>
@@ -313,17 +301,17 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
             <Text style={styles.headerSubtitle}>{data.lineup.formationName}</Text>
           </View>
 
-          {/* Terrain SVG avec joueurs positionnés */}
+          {/* Terrain SVG avec joueurs positionnés - pleine page */}
           {data.lineup_base64 && (
-            <View style={{ marginBottom: 15, height: 250 }}>
+            <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
               <Image
                 src={data.lineup_base64}
-                style={{ width: "100%", height: "100%" }}
+                style={{ width: "100%", height: "80%" }}
               />
             </View>
           )}
 
-          {/* Remplaçants */}
+          {/* Remplaçants en bas */}
           {data.lineup.bench && data.lineup.bench.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>REMPLAÇANTS ({data.lineup.bench.length})</Text>
@@ -356,100 +344,71 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
 
         {/* Instructions avec schéma en pleine page */}
         {data.prep?.instructions && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>INSTRUCTIONS</Text>
-            <View style={styles.sectionContent}>
-              <Text style={{ fontSize: 8.5, color: "#374151", lineHeight: 1.3 }}>
-                {data.prep.instructions}
-              </Text>
-              {data.prep.instructions_schema_base64 && (
-                <View style={{ marginTop: 10 }}>
-                  <Image
-                    src={data.prep.instructions_schema_base64}
-                    style={{ width: "100%", height: 350 }}
-                  />
-                </View>
-              )}
+          <View style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>INSTRUCTIONS</Text>
+              <View style={styles.sectionContent}>
+                <Text style={{ fontSize: 8.5, color: "#374151", lineHeight: 1.3 }}>
+                  {data.prep.instructions}
+                </Text>
+              </View>
             </View>
+            {data.prep.instructions_schema_base64 && (
+              <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+                <Image
+                  src={data.prep.instructions_schema_base64}
+                  style={{ width: "100%", height: "100%" }}
+                />
+              </View>
+            )}
           </View>
         )}
       </Page>
 
-      {/* PAGE 5 - Coups de Pied Arrêtés */}
+      {/* PAGE 4 - Coups de Pied Arrêtés */}
       {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (
-        <Page size="A4" style={styles.page}>
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>PLAN COUPS DE PIED ARRÊTÉS</Text>
-          </View>
+        <>
+          {/* Paginer les coups de pied - 2 par page */}
+          {Array.from({ length: Math.ceil(data.prep.set_pieces.length / 2) }).map((_, pageIdx) => {
+            const startIdx = pageIdx * 2;
+            const piecesOnPage = (data.prep.set_pieces as any[]).slice(startIdx, startIdx + 2);
+            return (
+              <Page key={pageIdx} size="A4" style={styles.page}>
+                <View style={styles.header}>
+                  <Text style={styles.headerTitle}>PLAN COUPS DE PIED ARRÊTÉS</Text>
+                </View>
 
-          <View style={styles.sectionContent}>
-            {(data.prep.set_pieces as any[]).map((piece, idx) => (
-              <View key={idx} style={styles.setpieceBox}>
-                <Text style={styles.setpieceTitle}>{piece.label}</Text>
-                {piece.takers && piece.takers.length > 0 && (
-                  <Text style={styles.setpieceText}>Tireurs: {piece.takers.join(", ")}</Text>
-                )}
-                {piece.note && (
-                  <Text style={styles.setpieceText}>Note: {piece.note}</Text>
-                )}
-                {piece.schema_base64 && (
-                  <View style={{ marginTop: 6 }}>
-                    <Image
-                      src={piece.schema_base64}
-                      style={{ width: "100%", height: 150 }}
-                    />
-                  </View>
-                )}
-              </View>
-            ))}
-          </View>
+                <View style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
+                  {piecesOnPage.map((piece, idx) => (
+                    <View key={idx} style={{ flex: 1, display: "flex", flexDirection: "column", border: "1px solid #e5e7eb", padding: 10 }}>
+                      <Text style={styles.setpieceTitle}>{piece.label}</Text>
+                      {piece.takers && piece.takers.length > 0 && (
+                        <Text style={styles.setpieceText}>Tireurs: {piece.takers.join(", ")}</Text>
+                      )}
+                      {piece.note && (
+                        <Text style={styles.setpieceText}>Note: {piece.note}</Text>
+                      )}
+                      {piece.schema_base64 && (
+                        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", marginTop: 6 }}>
+                          <Image
+                            src={piece.schema_base64}
+                            style={{ width: "100%", height: "100%" }}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  ))}
+                </View>
 
-          <View style={styles.footer}>
-            <Text></Text>
-          </View>
-        </Page>
+                <View style={styles.footer}>
+                  <Text></Text>
+                </View>
+              </Page>
+            );
+          })}
+        </>
       )}
 
-      {/* PAGE 6 - Planning & Checklist */}
-      <Page size="A4" style={styles.page}>
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>PLANNING & CHECKLIST</Text>
-          </View>
-
-        {/* Planning */}
-        {data.agenda.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>PLANNING</Text>
-            <View style={styles.sectionContent}>
-              {data.agenda.map((item, idx) => (
-                <View key={idx} style={styles.row}>
-                  <Text style={styles.label}>{item.time || "--"}</Text>
-                  <Text style={styles.value}>{item.label}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* Checklist */}
-        {data.checklist.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>CHECKLIST</Text>
-            <View style={styles.sectionContent}>
-              {data.checklist.map((item, idx) => (
-                <View key={idx} style={styles.checkItem}>
-                  <View style={styles.checkbox} />
-                  <Text style={{ flex: 1, fontSize: 8.5 }}>{item}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
-
-        <View style={styles.footer}>
-          <Text></Text>
-        </View>
-      </Page>
     </Document>
   );
 
