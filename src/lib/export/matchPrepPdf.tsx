@@ -301,31 +301,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
             <Text style={styles.headerSubtitle}>{data.lineup.formationName}</Text>
           </View>
 
-          {/* Titulaires */}
-          {data.lineup.starters && data.lineup.starters.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>TITULAIRES ({data.lineup.starters.length})</Text>
-              <View style={styles.sectionContent}>
-                {data.lineup.starters.map((starter, idx) => {
-                  const player = starter.player;
-                  const num = data.temporaryShirtNumbers?.[player.id] !== undefined
-                    ? data.temporaryShirtNumbers[player.id]
-                    : (player.number !== null ? String(player.number) : "-");
-                  const captain = player.captain ? " (C)" : "";
-                  return (
-                    <View key={idx} style={styles.playerItem}>
-                      <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
-                      <Text style={player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                        {player.name}{captain}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-
-          {/* Terrain SVG avec joueurs positionnés */}
+          {/* Terrain SVG avec joueurs positionnés et noms */}
           {data.lineup_base64 && (
             <View style={{ height: 580, marginBottom: 10 }}>
               <Image

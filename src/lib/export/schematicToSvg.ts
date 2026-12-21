@@ -196,6 +196,10 @@ export function generateLineupSvg(starters: Array<{ player: { number: number | n
     // Shirt number text
     svg += `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="9" fill="#FFFFFF" font-weight="bold">${shirtNum}</text>`;
     
+    // Player name below
+    const playerName = starter.player.name.substring(0, 12); // Limit name length
+    svg += `<text x="${x}" y="${y + 22}" text-anchor="middle" font-size="7" fill="#FFFFFF" font-weight="normal">${playerName}</text>`;
+    
     // Captain badge
     if (starter.player.captain) {
       svg += `<circle cx="${x + 10}" cy="${y - 10}" r="6" fill="#fbbf24" stroke="#FFFFFF" stroke-width="1" />`;
