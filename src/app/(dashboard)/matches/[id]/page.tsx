@@ -61,7 +61,6 @@ import { MatchChecklist } from "@/components/match/MatchChecklist";
 import { MatchPrepCard } from "@/components/match/MatchPrepCard";
 import { SessionRpe } from "@/components/training/SessionRpe";
 import { WeatherWidget } from "@/components/event/WeatherWidget";
-import { TerrainImpraticable } from "@/components/event/TerrainImpraticable";
 import { LockerPlaylist } from "@/components/event/LockerPlaylist";
 import { RecoveryProtocolCard } from "@/components/match/RecoveryProtocolCard";
 import { isEventLocked, isLockedForRole, CONVOCATION_LOCKED_MESSAGE, EVENT_LOCKED_MESSAGE, getEventDurationMinutes, isRpeFormOpen } from "@/lib/event-lock";
@@ -736,12 +735,6 @@ export default function MatchDetailPage() {
                     isMatch={true}
                     onSaved={(updated) => setMatch(updated)}
                   />
-                  <TerrainImpraticable
-                    event={match}
-                    teamId={currentTeam.id}
-                    isCoach={isCoach}
-                    url={`/matches/${matchId}`}
-                  />
                 </div>
               )}
               {!isCoach && (
@@ -905,17 +898,18 @@ export default function MatchDetailPage() {
         userId={user?.id ?? ""}
       />
 
-      {/* Sondage de disponibilité avant match — masqué une fois les convocations envoyées */}
-      {!matchIsOver && !match?.convocations_sent_at && (
-        <MatchAvailabilityCard
-          eventId={matchId}
-          teamId={currentTeam.id}
-          isCoach={isCoach}
-          childPlayerId={childId ?? undefined}
-          eventDate={match.event_date}
-          endDate={match.end_date}
-        />
-      )}
+       {/* Sondage de disponibilité avant match — Toujours visible pour permettre la réinitialisation */}
+       {!matchIsOver && (
+         <MatchAvailabilityCard
+           eventId={matchId}
+           teamId={currentTeam.id}
+           isCoach={isCoach}
+           childPlayerId={childId ?? undefined}
+           eventDate={match.event_date}
+           endDate={match.end_date}
+           convocationsSent={!!match?.convocations_sent_at}
+         />
+       )}
 
       {/* Préparation d'avant-match (plan de jeu + dossier PDF) */}
       <MatchPrepCard eventId={matchId} teamId={currentTeam.id} isCoach={isCoach} />

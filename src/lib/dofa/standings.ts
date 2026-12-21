@@ -19,10 +19,9 @@ export interface StandingRow {
 /**
  * Barème forfait retenu (proposition par défaut du TODO, point A2 à
  * confirmer par le métier) :
- *   - Défaite 0 pt pour l'équipe forfait ;
+ *   - Défaite -1 pt pour l'équipe forfait ;
  *   - Score forfaitaire 0-3 imposé pour le calcul de la différence de buts ;
- *   - PAS de retrait de point supplémentaire ;
- *   - Double forfait : défaite des deux équipes (0 pt chacune), score 0-0
+ *   - Double forfait : défaite des deux équipes (-1 pt chacune), score 0-0
  *     comptabilisé (aucune bonification de buts pour personne).
  * À réviser si le §4 A2 du TODO est tranché différemment par le métier.
  */
@@ -124,17 +123,17 @@ export function computeStandings(matches: DofaMatch[]): StandingRow[] {
 
     if (isForfeit) {
       // Le forfait est toujours une défaite pour l'équipe forfait, y
-      // compris en cas de double forfait (défaite des deux).
+      // compris en cas de double forfait (défaite des deux), avec pénalité de -1 point.
       if (match.homeIsForfeit) {
         home.lost += 1;
-        home.points += 0;
+        home.points -= 1;  // ← Pénalité forfait : -1 point
       } else {
         home.won += 1;
         home.points += 3;
       }
       if (match.awayIsForfeit) {
         away.lost += 1;
-        away.points += 0;
+        away.points -= 1;  // ← Pénalité forfait : -1 point
       } else {
         away.won += 1;
         away.points += 3;

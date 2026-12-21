@@ -19,7 +19,6 @@ import { SessionFiche } from "@/components/training/SessionFiche";
 import { SessionFormCheckIn } from "@/components/training/SessionFormCheckIn";
 import { SessionRpe } from "@/components/training/SessionRpe";
 import { WeatherWidget } from "@/components/event/WeatherWidget";
-import { TerrainImpraticable } from "@/components/event/TerrainImpraticable";
 import { LockerPlaylist } from "@/components/event/LockerPlaylist";
 import { SessionFeedback } from "@/components/training/SessionFeedback";
 import {
@@ -270,12 +269,6 @@ export default function TrainingDetailPage() {
                 event={event}
                 isMatch={false}
                 onSaved={(updated) => setEvent(updated)}
-              />
-              <TerrainImpraticable
-                event={event}
-                teamId={currentTeam.id}
-                isCoach={isCoach}
-                url={`/trainings/${trainingId}`}
               />
             </div>
           )}

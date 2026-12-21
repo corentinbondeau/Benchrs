@@ -235,18 +235,18 @@ function StepClub({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
+      <div className="space-y-3">
         {/* Mode de recherche: par numéro uniquement */}
-        <Label htmlFor="fff-club-search">
-          Numéro de club ou d&apos;affiliation FFF
-        </Label>
-        <p className="text-xs text-muted-foreground">
-          Accepte le numéro d&apos;affiliation (ex: <code className="bg-muted px-1 rounded">525816</code>)
-          ou le numéro interne FFF (ex: <code className="bg-muted px-1 rounded">10428</code>)
-        </p>
-        <p className="text-xs text-amber-600 dark:text-amber-400">
-          💡 Trouvez votre numéro: demandez à votre district, sur votre licence, ou en appelant votre ligue régionale.
-        </p>
+        <div>
+          <Label htmlFor="fff-club-search" className="font-semibold mb-2 block">
+            🔍 Numéro de club FFF
+          </Label>
+          <p className="text-xs text-muted-foreground mb-3">
+            Entrez votre numéro d'affiliation FFF (6 chiffres) ou votre numéro interne.
+          </p>
+        </div>
+
+        {/* Input + Bouton */}
         <div className="flex gap-2">
           <Input
             id="fff-club-search"
@@ -259,30 +259,44 @@ function StepClub({
             className="flex-1"
             disabled={loading}
           />
-          <Button onClick={() => handleSearchByNumber()} disabled={loading || !searchInput.trim()}>
+          <Button 
+            onClick={() => handleSearchByNumber()} 
+            disabled={loading || !searchInput.trim()}
+            className="bg-[var(--color-primary-blue)] hover:bg-[var(--color-primary-blue)]/90"
+          >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            <span className="ml-1.5">Rechercher</span>
           </Button>
+        </div>
+
+        {/* Conseil pour trouver le numéro */}
+        <div className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 p-3">
+          <p className="text-xs font-semibold text-blue-900 dark:text-blue-200 mb-1">💡 Comment trouver votre numéro ?</p>
+          <ul className="text-xs text-blue-800 dark:text-blue-300 space-y-0.5">
+            <li>✓ Sur votre licence fédérale FFF</li>
+            <li>✓ Sur le site de votre district</li>
+            <li>✓ En contactant votre ligue régionale</li>
+            <li>✓ En demandant à votre secrétaire de club</li>
+          </ul>
         </div>
       </div>
 
-      {/* Résultats de recherche par nom */}
+      {/* Résultats de recherche */}
       {searchResults && searchResults.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-medium">{searchResults.length} club(s) trouvé(s) :</p>
+          <p className="text-sm font-medium text-foreground">{searchResults.length} club(s) trouvé(s) :</p>
           <div className="space-y-1 max-h-60 overflow-y-auto">
             {searchResults.map((club) => (
               <button
                 key={club.clNo}
                 onClick={() => handleSelectClub(club)}
                 disabled={loading}
-                className="w-full text-left flex items-center justify-between p-3 rounded-lg border hover:bg-accent/50 transition text-sm"
+                className="w-full text-left flex items-center justify-between p-3 rounded-lg border hover:bg-blue-50 dark:hover:bg-blue-950/30 transition text-sm"
               >
                 <div>
-                  <p className="font-medium">{club.name}</p>
+                  <p className="font-medium text-foreground">{club.name}</p>
                   <p className="text-xs text-muted-foreground">{club.shortName}</p>
                 </div>
-                <Badge variant="outline" className="text-xs shrink-0">
+                <Badge className="text-xs shrink-0 bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
                   n°{club.clNo}
                 </Badge>
               </button>
@@ -291,23 +305,19 @@ function StepClub({
         </div>
       )}
 
+      {/* Affichage des erreurs */}
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          className="flex items-start gap-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <p>{error}</p>
+          <div>
+            <p className="font-semibold mb-0.5">Erreur</p>
+            <p>{error}</p>
+          </div>
         </div>
       )}
-
-      <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground space-y-1">
-        <p className="font-medium text-foreground">Comment trouver mon numéro de club ?</p>
-        <p>
-          Votre numéro d&apos;affiliation FFF (6 chiffres, ex: 525816) se trouve sur votre licence
-          ou sur le site de votre district. Vous pouvez aussi chercher par nom ci-dessus.
-        </p>
-      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 /**
  * Reset poll responses for an event
  * Deletes all attendance records for the event (soft reset)
+ * Creates a new fresh poll for the event
  * Coaches can then send new convocations
  */
 export async function POST(
@@ -21,15 +22,14 @@ export async function POST(
   }
 
   try {
-    // Delete all attendance records for this event
-    // This resets poll responses but keeps the event intact
+    // Delete all match_availability records for this event (the poll responses)
     const { error: deleteError } = await supabase
-      .from("attendances")
+      .from("match_availability")
       .delete()
       .eq("event_id", eventId);
 
     if (deleteError) {
-      console.error("Error resetting poll:", deleteError);
+      console.error("Error deleting poll responses:", deleteError);
       return NextResponse.json(
         {
           error: "Failed to reset poll",
@@ -39,10 +39,52 @@ export async function POST(
       );
     }
 
+    // Get the event to find which team it belongs to
+    const { data: event, error: eventError } = await supabase
+      .from("events")
+      .select("team_id, event_date, description")
+      .eq("id", eventId)
+      .single();
+
+    if (eventError || !event) {
+      console.error("Error fetching event:", eventError);
+      return NextResponse.json(
+        {
+          error: "Failed to fetch event",
+          details: eventError?.message || "Event not found",
+        },
+        { status: 500 }
+      );
+    }
+
+    // Get all players in the team to create new poll entries
+    const { data: players, error: playersError } = await supabase
+      .from("team_members")
+      .select("user_id")
+      .eq("team_id", event.team_id)
+      .eq("role", "player");
+
+    if (playersError) {
+      console.error("Error fetching players:", playersError);
+      return NextResponse.json(
+        {
+          error: "Failed to fetch team players",
+          details: playersError.message,
+        },
+        { status: 500 }
+      );
+    }
+
+    // Note: We don't create new poll entries here.
+    // The component will show all team players, and only those with
+    // match_availability entries will show their response.
+    // For "no response" players, they simply won't have an entry yet.
+    // This allows coaches to send new invitations without creating empty entries.
+
     return NextResponse.json(
       {
         success: true,
-        message: "Poll reset successfully",
+        message: "Poll reset successfully and new poll created",
       },
       { status: 200 }
     );

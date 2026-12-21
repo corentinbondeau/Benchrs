@@ -150,6 +150,7 @@ export function EventCoachActions({
   const [reportDate, setReportDate] = useState(() => toDatetimeLocalValue(event.event_date));
   const [reportEndDate, setReportEndDate] = useState(() => toDatetimeLocalValueOrEmpty(event.end_date));
   const [reportMeeting, setReportMeeting] = useState(event.meeting_time?.slice(0, 5) || "");
+  const [reportLocation, setReportLocation] = useState(event.location || "");
 
   const [editTitle, setEditTitle] = useState(event.title);
   const [editDate, setEditDate] = useState(() => toDatetimeLocalValue(event.event_date));
@@ -226,6 +227,7 @@ export function EventCoachActions({
     setReportDate(toDatetimeLocalValue(event.event_date));
     setReportEndDate(toDatetimeLocalValueOrEmpty(event.end_date));
     setReportMeeting(event.meeting_time?.slice(0, 5) || "");
+    setReportLocation(event.location || "");
     setReportOpen(true);
   }
 
@@ -235,58 +237,73 @@ export function EventCoachActions({
       toast.error("L'heure de fin doit être postérieure à l'heure de début.");
       return;
     }
-    // Un évènement passé ne peut être « reporté » qu'en le déplaçant vers une
-    // date future (la base refuse un report vers le passé — cf. migration 135).
-    if (isEventLocked(event.event_date, event.end_date) && isEventLocked(reportDate, reportEndDate || null)) {
-      toast.error("Choisissez une nouvelle date future pour reporter cet évènement passé.");
-      return;
-    }
     setSaving(true);
-    const supabase = createClient();
-    // Un report décale aussi la date limite de réponse : elle reste alignée
-    // sur l'événement en conservant son décalage en jours et son heure.
-    const shiftedDeadline = shiftDeadlineToOccurrence(
-      event.event_date,
-      event.response_deadline,
-      new Date(reportDate)
-    );
-    const { error } = await supabase
-      .from("events")
-      .update({
-        event_date: new Date(reportDate).toISOString(),
-        end_date: reportEndDate ? new Date(reportEndDate).toISOString() : null,
-        meeting_time: reportMeeting || null,
-        response_deadline: shiftedDeadline,
-      })
-      .eq("id", event.id)
-      .eq("team_id", event.team_id);
+    try {
+      const supabase = createClient();
+      
+      // Créer un nouvel événement avec la nouvelle date
+      const { data: newEvent, error: insertError } = await supabase
+        .from("events")
+        .insert({
+          type: event.type,
+          title: event.title,
+          description: event.description ?? null,
+          event_date: new Date(reportDate).toISOString(),
+          end_date: reportEndDate ? new Date(reportEndDate).toISOString() : null,
+          location: reportLocation.trim() || event.location || null,
+          map_url: event.map_url ?? null,
+          status: "upcoming",
+          opponent: event.opponent ?? null,
+          meeting_time: reportMeeting || null,
+          team_id: event.team_id,
+        })
+        .select("id")
+        .single();
 
-    if (error) {
-      toast.error(`Erreur lors du report : ${error.message}`);
+      if (insertError) throw insertError;
+
+      // Supprimer l'ancien événement
+      const { error: deleteError } = await supabase
+        .from("events")
+        .delete()
+        .eq("id", event.id);
+
+      if (deleteError) throw deleteError;
+
+      // Envoyer une convocation pour le nouvel événement
+      const recipients = await (async () => {
+        const supabase = createClient();
+        const { data: activeList } = await supabase.from("active_team_contacts").select("user_id").eq("team_id", event.team_id);
+        return (activeList || []).map((r) => r.user_id).filter(Boolean) as string[];
+      })();
+
+      if (recipients.length > 0) {
+        await authFetch("/api/notifications/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_ids: recipients,
+            title: `${isMatch ? "Match" : "Entraînement"} reporté : ${event.title}`,
+            body: `L'événement a été reporté au ${new Date(reportDate).toLocaleDateString("fr-FR")} à ${new Date(reportDate).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}. Merci de confirmer votre présence.`,
+            type: "convocation",
+            reference_id: newEvent.id,
+            team_id: event.team_id,
+            url: isMatch ? `/matches/${newEvent.id}` : `/trainings/${newEvent.id}`,
+          }),
+        });
+      }
+
+      toast.success("Événement reporté et familles convoquées");
+      clearQueryCache();
       setSaving(false);
-      return;
+      setReportOpen(false);
+      
+      // Rediriger vers le nouvel événement
+      router.push(isMatch ? `/matches/${newEvent.id}` : `/trainings/${newEvent.id}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erreur lors du report");
+      setSaving(false);
     }
-
-    const updated = {
-      ...event,
-      event_date: new Date(reportDate).toISOString(),
-      end_date: reportEndDate ? new Date(reportEndDate).toISOString() : null,
-      meeting_time: reportMeeting || null,
-      response_deadline: shiftedDeadline,
-    };
-    onSaved(updated);
-    setSaving(false);
-    setReportOpen(false);
-    toast.success("Événement reporté");
-    clearQueryCache();
-    await notifyPlayers(
-      event.id,
-      event.team_id,
-      isMatch,
-      `Événement reporté : ${event.title}`,
-      `L'événement a été déplacé au ${formatEventDate(updated.event_date)} ${new Date(updated.event_date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`,
-      "event_rescheduled"
-    );
   }
 
   async function saveEdit() {
@@ -693,6 +710,15 @@ export function EventCoachActions({
                 type="time"
                 value={reportMeeting}
                 onChange={(e) => setReportMeeting(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Lieu</Label>
+              <Input
+                type="text"
+                value={reportLocation}
+                onChange={(e) => setReportLocation(e.target.value)}
+                placeholder={event.location || ""}
               />
             </div>
             <div className="flex gap-2 pt-1">

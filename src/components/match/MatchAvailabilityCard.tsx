@@ -8,13 +8,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Bell,
-  CalendarCheck,
-  Check,
-  HelpCircle,
-  Loader2,
-  UserX,
-} from "lucide-react";
+    Bell,
+    CalendarCheck,
+    Check,
+    HelpCircle,
+    Loader2,
+    UserX,
+    RotateCcw,
+  } from "lucide-react";
 import { toast } from "sonner";
 import { authFetch } from "@/lib/api-client";
 import { fetchTeamActivePlayers } from "@/lib/players";
@@ -53,6 +54,7 @@ export function MatchAvailabilityCard({
   childPlayerId,
   eventDate,
   endDate,
+  convocationsSent,
 }: {
   eventId: string;
   teamId: string;
@@ -60,6 +62,7 @@ export function MatchAvailabilityCard({
   childPlayerId?: string | null;
   eventDate?: string | null;
   endDate?: string | null;
+  convocationsSent?: boolean;
 }) {
   const { user } = useAuth();
   const { userRole } = useTeam();
@@ -68,6 +71,7 @@ export function MatchAvailabilityCard({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const locked = isEventLocked(eventDate, endDate);
 
   const loadData = useCallback(async () => {
@@ -141,6 +145,43 @@ export function MatchAvailabilityCard({
     }
   }
 
+  async function resetPoll() {
+    if (locked) {
+      toast.error(CONVOCATION_LOCKED_MESSAGE);
+      return;
+    }
+    setResetting(true);
+    try {
+      // 1. Reset poll (delete all responses)
+      const resetRes = await authFetch(`/api/events/${eventId}/reset-poll`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const resetData = await resetRes.json();
+      if (!resetRes.ok) throw new Error(resetData?.error || "Erreur reset");
+
+      // 2. Relaunch poll (notify players)
+      const notifyRes = await authFetch("/api/matches/availability/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, teamId }),
+      });
+      const notifyData = await notifyRes.json();
+      if (!notifyRes.ok) throw new Error(notifyData?.error || "Erreur notify");
+
+      toast.success(`Sondage réinitialisé - ${notifyData.recipients} notifications envoyées`);
+      
+      // 3. Reload data
+      const reloadData = await loadData();
+      setPlayers(reloadData.players);
+      setResponses(reloadData.responses);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erreur lors de la réinitialisation");
+    } finally {
+      setResetting(false);
+    }
+  }
+
   async function respond(value: AvailabilityValue) {
     if (!targetPlayerId) return;
     if (locked) {
@@ -205,6 +246,12 @@ export function MatchAvailabilityCard({
 
   const myValue = targetPlayerId ? responses[targetPlayerId] : undefined;
 
+  // Masquer le sondage pour les joueurs/parents si les convocations ont été lancées
+  // Les coachs voient toujours le sondage (pour le réinitialiser si besoin)
+  if (!isCoach && convocationsSent) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -214,19 +261,34 @@ export function MatchAvailabilityCard({
             Disponibilités avant match
           </CardTitle>
           {isCoach && (
-            <Button
-              size="sm"
-              className="bg-[var(--color-primary-blue)] text-white font-semibold"
-              onClick={notifyPoll}
-              disabled={sending || locked}
-            >
-              {sending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-              ) : (
-                <Bell className="h-3.5 w-3.5 mr-1" />
-              )}
-              Lancer le sondage
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                className="bg-[var(--color-primary-blue)] text-white font-semibold"
+                onClick={notifyPoll}
+                disabled={sending || locked}
+              >
+                {sending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+                ) : (
+                  <Bell className="h-3.5 w-3.5 mr-1" />
+                )}
+                Lancer le sondage
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={resetPoll}
+                disabled={resetting || locked}
+              >
+                {resetting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+                ) : (
+                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                )}
+                Réinitialiser
+              </Button>
+            </div>
           )}
         </div>
       </CardHeader>
