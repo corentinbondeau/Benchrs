@@ -34,13 +34,78 @@ export function generateSvg(schema: ExerciseSchematic): string {
   // Field background (grass)
   svg += `<rect x="0" y="0" width="${width}" height="${height}" fill="#1B7A3D"/>`;
   
-  // Field markings (simplified - just center line for now)
-  if (view.startsWith("h_")) {
-    // Horizontal views - center line is horizontal
-    svg += `<line x1="0" y1="${height / 2}" x2="${width}" y2="${height / 2}" stroke="#fff" stroke-width="1"/>`;
+  // Field markings - exactly as in the UI component
+  const markingStroke = "rgba(255,255,255,0.55)";
+  
+  if (view === "half") {
+    svg += `<g stroke="${markingStroke}" fill="none" stroke-width="2">`;
+    svg += `<rect x="8" y="8" width="284" height="434" rx="2" />`;
+    svg += `<line x1="8" y1="225" x2="292" y2="225" stroke-width="1.5" />`;
+    svg += `<path d="M 100 225 A 50 50 0 0 1 200 225" stroke-width="1.5" />`;
+    svg += `<circle cx="150" cy="225" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<rect x="75" y="362" width="150" height="80" stroke-width="1.5" />`;
+    svg += `<rect x="105" y="407" width="90" height="35" stroke-width="1.5" />`;
+    svg += `<circle cx="150" cy="395" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<path d="M 115 362 Q 150 378 185 362" stroke-width="1.5" />`;
+    svg += `<rect x="120" y="442" width="60" height="8" stroke-width="2" />`;
+    svg += `</g>`;
+  } else if (view === "third") {
+    svg += `<g stroke="${markingStroke}" fill="none" stroke-width="2">`;
+    svg += `<rect x="8" y="8" width="284" height="434" rx="2" />`;
+    svg += `<line x1="8" y1="300" x2="292" y2="300" stroke-width="1.5" />`;
+    svg += `<rect x="75" y="342" width="150" height="80" stroke-width="1.5" />`;
+    svg += `<rect x="105" y="387" width="90" height="35" stroke-width="1.5" />`;
+    svg += `<circle cx="150" cy="375" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<path d="M 115 342 Q 150 358 185 342" stroke-width="1.5" />`;
+    svg += `<rect x="120" y="422" width="60" height="8" stroke-width="2" />`;
+    svg += `</g>`;
+  } else if (view === "h_full") {
+    svg += `<g stroke="${markingStroke}" fill="none" stroke-width="2">`;
+    svg += `<rect x="8" y="8" width="434" height="284" rx="2" />`;
+    svg += `<line x1="225" y1="8" x2="225" y2="292" stroke-width="1.5" />`;
+    svg += `<circle cx="225" cy="150" r="50" stroke-width="1.5" />`;
+    svg += `<circle cx="225" cy="150" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<rect x="8" y="75" width="80" height="150" stroke-width="1.5" />`;
+    svg += `<rect x="8" y="105" width="35" height="90" stroke-width="1.5" />`;
+    svg += `<circle cx="60" cy="150" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<path d="M 88 115 Q 104 150 88 185" stroke-width="1.5" />`;
+    svg += `<rect x="0" y="120" width="8" height="60" stroke-width="2" />`;
+    svg += `<rect x="362" y="75" width="80" height="150" stroke-width="1.5" />`;
+    svg += `<rect x="407" y="105" width="35" height="90" stroke-width="1.5" />`;
+    svg += `<circle cx="390" cy="150" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<path d="M 362 115 Q 346 150 362 185" stroke-width="1.5" />`;
+    svg += `<rect x="442" y="120" width="8" height="60" stroke-width="2" />`;
+    svg += `</g>`;
+  } else if (view === "h_half") {
+    svg += `<g stroke="${markingStroke}" fill="none" stroke-width="2">`;
+    svg += `<rect x="8" y="8" width="434" height="284" rx="2" />`;
+    svg += `<line x1="225" y1="8" x2="225" y2="292" stroke-width="1.5" />`;
+    svg += `<path d="M 225 100 A 50 50 0 0 1 225 200" stroke-width="1.5" />`;
+    svg += `<circle cx="225" cy="150" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<rect x="362" y="75" width="80" height="150" stroke-width="1.5" />`;
+    svg += `<rect x="407" y="105" width="35" height="90" stroke-width="1.5" />`;
+    svg += `<circle cx="390" cy="150" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<path d="M 362 115 Q 346 150 362 185" stroke-width="1.5" />`;
+    svg += `<rect x="442" y="120" width="8" height="60" stroke-width="2" />`;
+    svg += `</g>`;
   } else {
-    // Vertical views - center line is vertical
-    svg += `<line x1="${width / 2}" y1="0" x2="${width / 2}" y2="${height}" stroke="#fff" stroke-width="1"/>`;
+    // Default: full view
+    svg += `<g stroke="${markingStroke}" fill="none" stroke-width="2">`;
+    svg += `<rect x="8" y="8" width="284" height="434" rx="2" />`;
+    svg += `<line x1="8" y1="225" x2="292" y2="225" stroke-width="1.5" />`;
+    svg += `<circle cx="150" cy="225" r="50" stroke-width="1.5" />`;
+    svg += `<circle cx="150" cy="225" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<rect x="75" y="8" width="150" height="80" stroke-width="1.5" />`;
+    svg += `<rect x="105" y="8" width="90" height="35" stroke-width="1.5" />`;
+    svg += `<circle cx="150" cy="55" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<path d="M 115 88 Q 150 72 185 88" stroke-width="1.5" />`;
+    svg += `<rect x="120" y="0" width="60" height="8" stroke-width="2" />`;
+    svg += `<rect x="75" y="362" width="150" height="80" stroke-width="1.5" />`;
+    svg += `<rect x="105" y="407" width="90" height="35" stroke-width="1.5" />`;
+    svg += `<circle cx="150" cy="395" r="3" fill="rgba(255,255,255,0.7)" />`;
+    svg += `<path d="M 115 362 Q 150 378 185 362" stroke-width="1.5" />`;
+    svg += `<rect x="120" y="442" width="60" height="8" stroke-width="2" />`;
+    svg += `</g>`;
   }
 
   // Render elements - coordinates are already in SVG space (0-width, 0-height)
