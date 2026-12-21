@@ -155,6 +155,82 @@ export function generateSvg(schema: ExerciseSchematic): string {
 }
 
 /**
+ * Génère un SVG du terrain avec les joueurs positionnés
+ */
+export function generateLineupSvg(starters: Array<{ player: { number: number | null; captain: boolean; id: string; name: string }; x: number; y: number }>, temporaryShirtNumbers: { [playerId: string]: string }): string {
+  const width = 300;
+  const height = 450;
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+  
+  // Field background (grass)
+  svg += `<rect x="0" y="0" width="${width}" height="${height}" fill="#1B7A3D"/>`;
+  
+  // Field markings - full view
+  const markingStroke = "rgba(255,255,255,0.55)";
+  svg += `<g stroke="${markingStroke}" fill="none" stroke-width="2">`;
+  svg += `<rect x="8" y="8" width="284" height="434" rx="2" />`;
+  svg += `<line x1="8" y1="225" x2="292" y2="225" stroke-width="1.5" />`;
+  svg += `<circle cx="150" cy="225" r="50" stroke-width="1.5" />`;
+  svg += `<circle cx="150" cy="225" r="3" fill="rgba(255,255,255,0.7)" />`;
+  svg += `<rect x="75" y="8" width="150" height="80" stroke-width="1.5" />`;
+  svg += `<rect x="105" y="8" width="90" height="35" stroke-width="1.5" />`;
+  svg += `<circle cx="150" cy="55" r="3" fill="rgba(255,255,255,0.7)" />`;
+  svg += `<rect x="75" y="362" width="150" height="80" stroke-width="1.5" />`;
+  svg += `<rect x="105" y="407" width="90" height="35" stroke-width="1.5" />`;
+  svg += `<circle cx="150" cy="395" r="3" fill="rgba(255,255,255,0.7)" />`;
+  svg += `</g>`;
+  
+  // Players positioned on field
+  for (const starter of starters) {
+    const shirtNum = temporaryShirtNumbers?.[starter.player.id] 
+      ? String(temporaryShirtNumbers[starter.player.id])
+      : (starter.player.number !== null ? String(starter.player.number) : "?");
+    const x = starter.x;
+    const y = starter.y;
+    
+    // Player circle
+    svg += `<circle cx="${x}" cy="${y}" r="10" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5"/>`;
+    
+    // Shirt number text
+    svg += `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="9" fill="#FFFFFF" font-weight="bold">${shirtNum}</text>`;
+    
+    // Captain badge
+    if (starter.player.captain) {
+      svg += `<circle cx="${x + 10}" cy="${y - 10}" r="6" fill="#fbbf24" stroke="#FFFFFF" stroke-width="1" />`;
+    }
+  }
+  
+  svg += `</svg>`;
+  return svg;
+}
+
+/**
+ * Convertit un lineup en base64 PNG data URL
+ * Côté serveur uniquement
+ */
+export function lineupToBase64(starters: Array<{ player: { number: number | null; captain: boolean; id: string; name: string }; x: number; y: number }>, temporaryShirtNumbers: { [playerId: string]: string }): string | null {
+  if (!starters || starters.length === 0) {
+    return null;
+  }
+
+  // Génère SVG
+  const svg = generateLineupSvg(starters, temporaryShirtNumbers);
+  
+  // Encode en base64 (require Buffer - côté serveur)
+  if (typeof window === "undefined") {
+    try {
+      const base64 = Buffer.from(svg).toString("base64");
+      return `data:image/svg+xml;base64,${base64}`;
+    } catch {
+      return null;
+    }
+  }
+  
+  return null;
+}
+
+/**
  * Convertit un schéma en base64 PNG data URL
  * Côté serveur uniquement
  */

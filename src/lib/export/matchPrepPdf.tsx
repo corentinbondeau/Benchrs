@@ -33,6 +33,7 @@ export interface MatchPrepPdfData {
   location: string | null;
   prep: any | null;
   lineup: MatchPrepPdfLineup | null;
+  lineup_base64?: string | null;
   agenda: { time: string | null; label: string }[];
   checklist: string[];
   exportedAt: string;
@@ -366,7 +367,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         </Page>
       )}
 
-      {/* PAGE 3 - Terrain & Stats Adversaire */}
+      {/* PAGE 3 - Terrain & Composition Visuelle */}
       {data.lineup && (
         <Page size="A4" style={styles.page}>
           <View style={styles.header}>
@@ -374,37 +375,41 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
             <Text style={styles.headerSubtitle}>Positionnement des titulaires</Text>
           </View>
 
-          {/* Terrain SVG */}
-          <View style={{ marginBottom: 15 }}>
-            <Svg viewBox="0 0 300 450" style={{ width: "100%", height: 220 }}>
-              {/* Pitch */}
-              <Rect x="10" y="10" width="280" height="430" fill="none" stroke="#ffffff" strokeWidth="2" />
-              <Rect x="10" y="10" width="280" height="430" fill="#1a5a3a" />
-              {/* Center line */}
-              <Line x1="150" y1="10" x2="150" y2="440" stroke="#ffffff" strokeWidth="1" />
-              {/* Center circle */}
-              <Circle cx="150" cy="225" r="45" fill="none" stroke="#ffffff" strokeWidth="1" />
-              <Circle cx="150" cy="225" r="2" fill="#ffffff" />
-            </Svg>
+          {/* Terrain SVG avec joueurs positionnés */}
+          {data.lineup_base64 && (
+            <View style={{ marginBottom: 15, aspectRatio: "2 / 3" }}>
+              <Image
+                src={data.lineup_base64}
+                style={{ width: "100%", height: 220 }}
+              />
+            </View>
+          )}
+
+          {/* Légende des joueurs avec numéros et capitaine */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>TITULAIRES</Text>
+            <View style={styles.sectionContent}>
+              {data.lineup.starters.map((starter, idx) => {
+                const shirtNum = data.temporaryShirtNumbers?.[starter.player.id] 
+                  ? String(data.temporaryShirtNumbers[starter.player.id])
+                  : (starter.player.number !== null ? String(starter.player.number) : "?");
+                const captain = starter.player.captain ? " (C)" : "";
+                return (
+                  <View key={idx} style={styles.playerItem}>
+                    <Text style={styles.playerNumber}>[{String(shirtNum).padStart(2)}]</Text>
+                    <Text style={starter.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                      {starter.player.name}{captain}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
           </View>
 
-            {/* Numéros positionnés */}
-            <View style={styles.section}>
-              <Text style={{ fontSize: 8, fontWeight: "bold" as const, marginBottom: 4 }}>Numéros: </Text>
-              <Text style={{ fontSize: 8, color: "#374151", lineHeight: 1.4 }}>
-                {data.lineup.starters
-                  .map((p) => {
-                    const num = data.temporaryShirtNumbers?.[p.player.id] || p.player.number || "?";
-                    return `${num}`;
-                  })
-                  .join(" - ")}
-              </Text>
-             </View>
-
-           <View style={styles.footer}>
-             <Text>📄 Généré le {data.exportedAt}</Text>
-           </View>
-         </Page>
+          <View style={styles.footer}>
+            <Text>📄 Généré le {data.exportedAt}</Text>
+          </View>
+        </Page>
       )}
 
       {/* PAGE 4 - Tactique & Historique */}

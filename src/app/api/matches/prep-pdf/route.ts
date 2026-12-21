@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthUser, isTeamCoach } from "@/lib/api-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { renderMatchPrepPdf, type MatchPrepPdfData } from "@/lib/export/matchPrepPdf";
-import { schematicToBase64 } from "@/lib/export/schematicToSvg";
+import { schematicToBase64, lineupToBase64 } from "@/lib/export/schematicToSvg";
 import { ALL_FORMATIONS } from "@/lib/lineup/formations";
 import type { ExerciseSchematic } from "@/types";
 
@@ -255,6 +255,17 @@ export async function POST(req: Request) {
       }
     }
 
+    // Generate lineup base64
+    let lineupBase64: string | null = null;
+    if (lineup && lineup.starters.length > 0) {
+      lineupBase64 = lineupToBase64(lineup.starters, temporaryShirtNumbers || {});
+      if (lineupBase64) {
+        console.log("[prep-pdf] ✓ Lineup converted to base64");
+      } else {
+        console.log("[prep-pdf] ⚠️ Failed to convert lineup to base64");
+      }
+    }
+
     const pdfData: MatchPrepPdfData = {
       teamName: (teamRes.data as any)?.name || "Équipe",
       title: (event.title as string) || "Match",
@@ -266,6 +277,7 @@ export async function POST(req: Request) {
       location: (event.location as string | null) ?? null,
       prep: prep,
       lineup: lineup,
+      lineup_base64: lineupBase64,
       agenda: ((agendaRes.data || []) as any[]).map((a) => ({
         time: a.agenda_time,
         label: a.label,
@@ -280,6 +292,7 @@ export async function POST(req: Request) {
       hasPrep: !!pdfData.prep,
       prepObjectives: pdfData.prep?.objectives?.length || 0,
       hasLineup: !!pdfData.lineup,
+      hasLineupBase64: !!pdfData.lineup_base64,
     });
     const pdfBuffer = await renderMatchPrepPdf(pdfData);
     console.log("[prep-pdf] ✓ PDF generated, size:", pdfBuffer.length);
