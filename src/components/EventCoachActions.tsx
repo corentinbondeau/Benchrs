@@ -257,6 +257,7 @@ export function EventCoachActions({
         end_date: reportEndDate ? new Date(reportEndDate).toISOString() : null,
         meeting_time: reportMeeting || null,
         response_deadline: shiftedDeadline,
+        convocations_sent_at: null, // Réinitialiser les convocations
       })
       .eq("id", event.id)
       .eq("team_id", event.team_id);
