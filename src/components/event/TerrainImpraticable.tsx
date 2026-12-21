@@ -119,9 +119,15 @@ export function TerrainImpraticable({
         })
         .select("id")
         .single();
-       if (error) throw error;
+        if (error) throw error;
 
-       const recipients = await fetchTeamRecipientIds(teamId);
+        // Vider convocations_sent_at sur l'ancien événement (réinitialiser les convocations)
+        await supabase
+          .from("events")
+          .update({ convocations_sent_at: null })
+          .eq("id", event.id);
+
+        const recipients = await fetchTeamRecipientIds(teamId);
        console.log("[report] Recipients for convocation:", recipients);
 
        // Fallback: si aucun recipient (équipe sans joueurs ?), créer les attendances directement
