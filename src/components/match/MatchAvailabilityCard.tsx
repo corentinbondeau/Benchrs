@@ -54,6 +54,7 @@ export function MatchAvailabilityCard({
   childPlayerId,
   eventDate,
   endDate,
+  convocationsSent,
 }: {
   eventId: string;
   teamId: string;
@@ -61,6 +62,7 @@ export function MatchAvailabilityCard({
   childPlayerId?: string | null;
   eventDate?: string | null;
   endDate?: string | null;
+  convocationsSent?: boolean;
 }) {
   const { user } = useAuth();
   const { userRole } = useTeam();
@@ -243,6 +245,12 @@ export function MatchAvailabilityCard({
   }
 
   const myValue = targetPlayerId ? responses[targetPlayerId] : undefined;
+
+  // Masquer le sondage pour les joueurs/parents si les convocations ont été lancées
+  // Les coachs voient toujours le sondage (pour le réinitialiser si besoin)
+  if (!isCoach && convocationsSent) {
+    return null;
+  }
 
   return (
     <Card>

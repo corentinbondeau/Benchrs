@@ -905,17 +905,18 @@ export default function MatchDetailPage() {
         userId={user?.id ?? ""}
       />
 
-      {/* Sondage de disponibilité avant match — Toujours visible pour permettre la réinitialisation */}
-      {!matchIsOver && (
-        <MatchAvailabilityCard
-          eventId={matchId}
-          teamId={currentTeam.id}
-          isCoach={isCoach}
-          childPlayerId={childId ?? undefined}
-          eventDate={match.event_date}
-          endDate={match.end_date}
-        />
-      )}
+       {/* Sondage de disponibilité avant match — Toujours visible pour permettre la réinitialisation */}
+       {!matchIsOver && (
+         <MatchAvailabilityCard
+           eventId={matchId}
+           teamId={currentTeam.id}
+           isCoach={isCoach}
+           childPlayerId={childId ?? undefined}
+           eventDate={match.event_date}
+           endDate={match.end_date}
+           convocationsSent={!!match?.convocations_sent_at}
+         />
+       )}
 
       {/* Préparation d'avant-match (plan de jeu + dossier PDF) */}
       <MatchPrepCard eventId={matchId} teamId={currentTeam.id} isCoach={isCoach} />
