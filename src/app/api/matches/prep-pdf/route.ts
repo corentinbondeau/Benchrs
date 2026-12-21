@@ -199,7 +199,7 @@ export async function POST(req: Request) {
         if (!id) return "";
         const p = profileMap.get(id);
         if (!p) return "Joueur";
-        return p.number != null ? `${p.number} - ${p.name}` : p.name;
+        return p.name;
       };
 
       prep = {

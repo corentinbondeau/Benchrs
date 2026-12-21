@@ -301,11 +301,11 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         )}
 
         <View style={styles.footer}>
-          <Text>📄 Généré le {data.exportedAt}</Text>
+          <Text></Text>
         </View>
       </Page>
 
-      {/* PAGE 2 - Composition */}
+      {/* PAGE 2 - Composition avec Terrain Visuel */}
       {data.lineup && (
         <Page size="A4" style={styles.page}>
           <View style={styles.header}>
@@ -313,112 +313,48 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
             <Text style={styles.headerSubtitle}>{data.lineup.formationName}</Text>
           </View>
 
-          <View style={styles.twoColRow}>
-            {/* Titulaires */}
-            {data.lineup.starters && data.lineup.starters.length > 0 && (
-              <View style={[styles.col50, styles.section]}>
-                <Text style={styles.sectionTitle}>TITULAIRES ({data.lineup.starters.length})</Text>
-                <View style={styles.sectionContent}>
-                   {data.lineup.starters.map((starter, idx) => {
-                     const num = data.temporaryShirtNumbers?.[starter.player.id] !== undefined
-                       ? data.temporaryShirtNumbers[starter.player.id]
-                       : (starter.player.number !== null ? String(starter.player.number) : "-");
-                     const captain = starter.player.captain ? " (C)" : "";
-                     return (
-                       <View key={idx} style={styles.playerItem}>
-                         <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
-                         <Text style={starter.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                           {starter.player.name}{captain}
-                         </Text>
-                       </View>
-                     );
-                   })}
-                </View>
-              </View>
-            )}
-
-            {/* Remplaçants */}
-            {data.lineup.bench && data.lineup.bench.length > 0 && (
-              <View style={[styles.col50, styles.section]}>
-                <Text style={styles.sectionTitle}>REMPLAÇANTS ({data.lineup.bench.length})</Text>
-                <View style={styles.sectionContent}>
-                   {data.lineup.bench.map((player, idx) => {
-                     const num = data.temporaryShirtNumbers?.[player.id] !== undefined
-                       ? data.temporaryShirtNumbers[player.id]
-                       : (player.number !== null ? String(player.number) : "-");
-                     const captain = player.captain ? " (C)" : "";
-                     return (
-                       <View key={idx} style={styles.playerItem}>
-                         <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
-                         <Text style={player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                           {player.name}{captain}
-                         </Text>
-                       </View>
-                     );
-                   })}
-                </View>
-              </View>
-            )}
-          </View>
-
-          <View style={styles.footer}>
-            <Text>📄 Généré le {data.exportedAt}</Text>
-          </View>
-        </Page>
-      )}
-
-      {/* PAGE 3 - Terrain & Composition Visuelle */}
-      {data.lineup && (
-        <Page size="A4" style={styles.page}>
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>TERRAIN</Text>
-            <Text style={styles.headerSubtitle}>Positionnement des titulaires</Text>
-          </View>
-
           {/* Terrain SVG avec joueurs positionnés */}
           {data.lineup_base64 && (
-            <View style={{ marginBottom: 15, aspectRatio: "2 / 3" }}>
+            <View style={{ marginBottom: 15, aspectRatio: "2 / 3", maxHeight: 300 }}>
               <Image
                 src={data.lineup_base64}
-                style={{ width: "100%", height: 220 }}
+                style={{ width: "100%", height: "100%" }}
               />
             </View>
           )}
 
-          {/* Légende des joueurs avec numéros et capitaine */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>TITULAIRES</Text>
-            <View style={styles.sectionContent}>
-              {data.lineup.starters.map((starter, idx) => {
-                const shirtNum = data.temporaryShirtNumbers?.[starter.player.id] 
-                  ? String(data.temporaryShirtNumbers[starter.player.id])
-                  : (starter.player.number !== null ? String(starter.player.number) : "?");
-                const captain = starter.player.captain ? " (C)" : "";
-                return (
-                  <View key={idx} style={styles.playerItem}>
-                    <Text style={styles.playerNumber}>[{String(shirtNum).padStart(2)}]</Text>
-                    <Text style={starter.player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
-                      {starter.player.name}{captain}
-                    </Text>
-                  </View>
-                );
-              })}
+          {/* Remplaçants */}
+          {data.lineup.bench && data.lineup.bench.length > 0 && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>REMPLAÇANTS ({data.lineup.bench.length})</Text>
+              <View style={styles.sectionContent}>
+                 {data.lineup.bench.map((player, idx) => {
+                   const num = data.temporaryShirtNumbers?.[player.id] !== undefined
+                     ? data.temporaryShirtNumbers[player.id]
+                     : (player.number !== null ? String(player.number) : "-");
+                   const captain = player.captain ? " (C)" : "";
+                   return (
+                     <View key={idx} style={styles.playerItem}>
+                       <Text style={styles.playerNumber}>[{String(num).padStart(2)}]</Text>
+                       <Text style={player.captain ? [styles.playerName, styles.captain] : styles.playerName}>
+                         {player.name}{captain}
+                       </Text>
+                     </View>
+                   );
+                 })}
+              </View>
             </View>
-          </View>
-
-          <View style={styles.footer}>
-            <Text>📄 Généré le {data.exportedAt}</Text>
-          </View>
+          )}
         </Page>
       )}
 
-      {/* PAGE 4 - Tactique & Historique */}
+      {/* PAGE 3 - Tactique & Historique */}
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>TACTIQUE & HISTORIQUE</Text>
         </View>
 
-        {/* Instructions avec schéma */}
+        {/* Instructions avec schéma en pleine page */}
         {data.prep?.instructions && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>INSTRUCTIONS</Text>
@@ -427,34 +363,17 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
                 {data.prep.instructions}
               </Text>
               {data.prep.instructions_schema_base64 && (
-                <View style={{ marginTop: 8 }}>
+                <View style={{ marginTop: 10, flex: 1 }}>
                   <Image
                     src={data.prep.instructions_schema_base64}
-                    style={{ width: "100%", height: 200 }}
+                    style={{ width: "100%", height: 350 }}
                   />
                 </View>
               )}
             </View>
           </View>
         )}
-
-        {/* Tactique - Formation */}
-        {data.formationName && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>PLAN FORMATION</Text>
-            <View style={styles.sectionContent}>
-              <View style={styles.row}>
-                <Text style={styles.label}>Dispositif:</Text>
-                <Text style={styles.value}>{data.formationName}</Text>
-              </View>
-            </View>
-          </View>
-         )}
-
-         <View style={styles.footer}>
-           <Text>📄 Généré le {data.exportedAt}</Text>
-         </View>
-       </Page>
+      </Page>
 
       {/* PAGE 5 - Coups de Pied Arrêtés */}
       {data.prep?.set_pieces && data.prep.set_pieces.length > 0 && (
@@ -486,7 +405,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
           </View>
 
           <View style={styles.footer}>
-            <Text>📄 Généré le {data.exportedAt}</Text>
+            <Text></Text>
           </View>
         </Page>
       )}
@@ -528,7 +447,7 @@ export async function renderMatchPrepPdf(data: MatchPrepPdfData): Promise<Buffer
         )}
 
         <View style={styles.footer}>
-          <Text>📄 Généré le {data.exportedAt}</Text>
+          <Text></Text>
         </View>
       </Page>
     </Document>
