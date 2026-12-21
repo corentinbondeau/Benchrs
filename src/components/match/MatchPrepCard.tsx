@@ -327,6 +327,11 @@ export function MatchPrepCard({ eventId, teamId, isCoach }: MatchPrepCardProps) 
 
   const readOnly = !isCoach;
 
+  // Seuls les coachs peuvent voir la préparation d'avant-match
+  if (!isCoach) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader className="pb-3">
