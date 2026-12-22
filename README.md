@@ -129,6 +129,40 @@ chore: description             # Maintenance, dependances
 - [ ] Types TypeScript mis a jour si nouvelle table/colonne
 - [ ] RLS policies ajoutees si nouvelle table
 
+## CI/CD
+
+### Branches
+
+| Branche | Workflow | Deployment |
+|---------|----------|-----------|
+| `main` | Tests + Build (PR + push) | — |
+| `staging` | Tests + Build + Deploy | 🟢 Staging (auto-deploy) |
+| `production` | Tests + Build + Deploy + Verify | 🔴 Production (auto-deploy) |
+
+### Workflows
+
+| Workflow | Trigger | Actions |
+|----------|---------|---------|
+| **CI** | PR + push (toutes branches) | Lint, Typecheck, Build, E2E |
+| **Deploy Staging** | Push sur `staging` | Tests + Deploy Vercel staging |
+| **Deploy Production** | Push sur `production` | Tests + Deploy Vercel prod + Verify |
+| **Worker Image** | Push ai-service ou manual | Build + Push image ARM64 Docker |
+| **Branch Cleanup** | Daily @ 2am UTC | Supprimer branches mergées |
+| **Release** | Tags `v*` | Créer GitHub release |
+
+### Configuration requise
+
+Voir [.github/SECRETS.md](.github/SECRETS.md) pour la liste des secrets GitHub à configurer:
+- Supabase (URL + keys)
+- Vercel (token + IDs)
+- Ollama (optionnel)
+
+### Statut CI
+
+[![CI](https://github.com/corentinbondeau/Benchrs/actions/workflows/ci.yml/badge.svg)](https://github.com/corentinbondeau/Benchrs/actions/workflows/ci.yml)
+[![Deploy Staging](https://github.com/corentinbondeau/Benchrs/actions/workflows/deploy-staging.yml/badge.svg)](https://github.com/corentinbondeau/Benchrs/actions/workflows/deploy-staging.yml)
+[![Deploy Production](https://github.com/corentinbondeau/Benchrs/actions/workflows/deploy-production.yml/badge.svg)](https://github.com/corentinbondeau/Benchrs/actions/workflows/deploy-production.yml)
+
 ## Securite
 
 ### Signalement de vulnérabilités
