@@ -1,0 +1,259 @@
+{
+  "title": "Benchrs - Feedback Utilisateurs",
+  "description": "Aidez-nous à améliorer Benchrs en 5 minutes ! 🎯",
+  "sections": [
+    {
+      "title": "Qui êtes-vous ?",
+      "description": "Sélectionnez votre rôle",
+      "questions": [
+        {
+          "id": "Q0",
+          "title": "Qui êtes-vous ? (Obligatoire)",
+          "type": "MULTIPLE_CHOICE",
+          "required": true,
+          "options": [
+            "🏆 Entraîneur / Coach",
+            "⚽ Joueur",
+            "👨‍👩‍👧 Parent d'un joueur"
+          ],
+          "note": "BRANCHING QUESTION - Utilisé pour afficher sections conditionnelles"
+        }
+      ]
+    },
+    {
+      "title": "Informations personnelles",
+      "description": "Aidez-nous à contextualiser votre feedback",
+      "questions": [
+        {
+          "id": "Q1",
+          "title": "Nom de votre club ? (Obligatoire)",
+          "type": "SHORT_ANSWER",
+          "required": true,
+          "placeholder": "ex: FC Montsouris"
+        },
+        {
+          "id": "Q2",
+          "title": "Votre email (optionnel)",
+          "type": "SHORT_ANSWER",
+          "required": false,
+          "placeholder": "vous@exemple.com"
+        },
+        {
+          "id": "Q3",
+          "title": "Votre téléphone (optionnel)",
+          "type": "SHORT_ANSWER",
+          "required": false,
+          "placeholder": "+33 6 12 34 56 78"
+        },
+        {
+          "id": "Q4",
+          "title": "Depuis combien d'années ? (optionnel)",
+          "type": "SHORT_ANSWER",
+          "required": false,
+          "placeholder": "ex: 5"
+        }
+      ]
+    },
+    {
+      "title": "Satisfaction",
+      "description": "Comment trouvez-vous Benchrs actuellement ?",
+      "questions": [
+        {
+          "id": "Q5",
+          "title": "Note de satisfaction 1-10 (Obligatoire)",
+          "type": "LINEAR_SCALE",
+          "required": true,
+          "scale": {
+            "min": 1,
+            "max": 10,
+            "minLabel": "Très insatisfait",
+            "maxLabel": "Très satisfait"
+          }
+        }
+      ]
+    },
+    {
+      "title": "COACH - Vos priorités",
+      "description": "Questions spécifiques pour les entraîneurs",
+      "showIf": "Q0 == '🏆 Entraîneur / Coach'",
+      "questions": [
+        {
+          "id": "Q6_COACH",
+          "title": "Vos TOP 5 priorités (Max 5) (Obligatoire)",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "Convocations et présences simplifiées",
+            "Suivi des blessures en temps réel",
+            "Feuille de match et tactique pré-match",
+            "Génération fiches d'entraînement (IA)",
+            "Statistiques et analyse par joueur",
+            "Communication rapide équipe + parents",
+            "Gestion compositions et remplaçants",
+            "Suivi VMA/VMI et préparation physique",
+            "Synchronisation calendrier compétitions",
+            "Gestion matériel et équipements"
+          ]
+        },
+        {
+          "id": "Q7_COACH",
+          "title": "Fonctionnalités manquantes (Optionnel)",
+          "type": "CHECKBOX",
+          "required": false,
+          "options": [
+            "Meilleure interface mobile",
+            "Notifications plus claires",
+            "Intégration calendrier externe",
+            "Video analytics",
+            "Prédiction de lineup",
+            "Comparaison avec autres clubs",
+            "Rapports automatiques",
+            "API pour intégrations",
+            "Application native",
+            "Support mode offline"
+          ]
+        },
+        {
+          "id": "Q8_COACH",
+          "title": "Ce qui fonctionne bien (Optionnel)",
+          "type": "PARAGRAPH",
+          "required": false,
+          "placeholder": "Parlez-nous de ce qui vous plaît..."
+        },
+        {
+          "id": "Q9_COACH",
+          "title": "Ce qui pourrait être amélioré (Optionnel)",
+          "type": "PARAGRAPH",
+          "required": false,
+          "placeholder": "Suggestions, bugs rencontrés..."
+        }
+      ]
+    },
+    {
+      "title": "JOUEUR - Vos priorités",
+      "description": "Questions spécifiques pour les joueurs",
+      "showIf": "Q0 == '⚽ Joueur'",
+      "questions": [
+        {
+          "id": "Q6_PLAYER",
+          "title": "Vos TOP 5 priorités (Max 5) (Obligatoire)",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "Calendrier clair et notifications",
+            "Suivi de mes statistiques personnelles",
+            "Défis hebdomadaires et gamification",
+            "Communication avec l'équipe",
+            "Localisation du terrain et GPS",
+            "Covoiturage et organisation logistique",
+            "Stats comparatives dans l'équipe",
+            "Suivi VMA/VMI personnalisé",
+            "Galerie photos et vidéos",
+            "Feed social de l'équipe"
+          ]
+        },
+        {
+          "id": "Q7_PLAYER",
+          "title": "Fonctionnalités manquantes (Optionnel)",
+          "type": "CHECKBOX",
+          "required": false,
+          "options": [
+            "Meilleure interface mobile",
+            "Notifications plus claires",
+            "Intégration calendrier externe",
+            "Video analytics",
+            "Prédiction de lineup",
+            "Comparaison avec autres clubs",
+            "Rapports automatiques",
+            "API pour intégrations",
+            "Application native",
+            "Support mode offline"
+          ]
+        },
+        {
+          "id": "Q8_PLAYER",
+          "title": "Ce qui fonctionne bien (Optionnel)",
+          "type": "PARAGRAPH",
+          "required": false,
+          "placeholder": "Parlez-nous de ce qui vous plaît..."
+        },
+        {
+          "id": "Q9_PLAYER",
+          "title": "Ce qui pourrait être amélioré (Optionnel)",
+          "type": "PARAGRAPH",
+          "required": false,
+          "placeholder": "Suggestions, bugs rencontrés..."
+        }
+      ]
+    },
+    {
+      "title": "PARENT - Vos priorités",
+      "description": "Questions spécifiques pour les parents",
+      "showIf": "Q0 == '👨‍👩‍👧 Parent d'un joueur'",
+      "questions": [
+        {
+          "id": "Q6_PARENT",
+          "title": "Vos TOP 5 priorités (Max 5) (Obligatoire)",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "Calendrier simple et lisible",
+            "Notifications de convocation",
+            "Suivi des stats de mon enfant",
+            "Localisation du terrain (GPS)",
+            "Covoiturage et organisation du transport",
+            "Contact d'urgence du coach",
+            "Galerie photos de mon enfant",
+            "Annonces du club",
+            "Export calendrier (Google/Outlook)",
+            "Alertes si blessure ou absence"
+          ]
+        },
+        {
+          "id": "Q7_PARENT",
+          "title": "Fonctionnalités manquantes (Optionnel)",
+          "type": "CHECKBOX",
+          "required": false,
+          "options": [
+            "Meilleure interface mobile",
+            "Notifications plus claires",
+            "Intégration calendrier externe",
+            "Video analytics",
+            "Prédiction de lineup",
+            "Comparaison avec autres clubs",
+            "Rapports automatiques",
+            "API pour intégrations",
+            "Application native",
+            "Support mode offline"
+          ]
+        },
+        {
+          "id": "Q8_PARENT",
+          "title": "Ce qui fonctionne bien (Optionnel)",
+          "type": "PARAGRAPH",
+          "required": false,
+          "placeholder": "Parlez-nous de ce qui vous plaît..."
+        },
+        {
+          "id": "Q9_PARENT",
+          "title": "Ce qui pourrait être amélioré (Optionnel)",
+          "type": "PARAGRAPH",
+          "required": false,
+          "placeholder": "Suggestions, bugs rencontrés..."
+        }
+      ]
+    }
+  ],
+  "confirmationMessage": {
+    "title": "Merci ! 🎉",
+    "message": "Votre avis a été enregistré. Nous utiliserons vos suggestions pour améliorer Benchrs !"
+  },
+  "settings": {
+    "collectEmails": false,
+    "responseDestination": "SHEET",
+    "allowResponseEdits": false,
+    "showProgressBar": true,
+    "shuffleQuestions": false,
+    "limitOneResponsePerUser": false
+  }
+}
