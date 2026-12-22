@@ -87,17 +87,70 @@ L'application sera accessible sur [http://localhost:3000](http://localhost:3000)
 | `npx tsc --noEmit` | Verification des types TypeScript |
 | `npx playwright test` | Lancer les tests E2E |
 
-## Documentation
+## Contribution
 
-| Document | Description |
-|----------|-------------|
-| [Architecture](docs/ARCHITECTURE.md) | Architecture technique detaillee |
-| [API](docs/API.md) | Documentation des 59 endpoints |
-| [Base de donnees](docs/DATABASE.md) | Schema, tables, RLS, migrations |
-| [Deploiement](docs/DEPLOYMENT.md) | Vercel, Docker, Kubernetes |
-| [Tests](docs/TESTING.md) | Strategie de tests et guide E2E |
-| [Fonctionnalites](docs/FEATURES.md) | Guide fonctionnel complet |
-| [Contribution](CONTRIBUTING.md) | Guide de contribution |
+### Workflow Git
+
+1. Creer une branche depuis `main` : `git checkout -b feature/ma-feature`
+2. Developper et committer avec des messages conventionnels
+3. Pousser et ouvrir une Pull Request
+4. CI (typecheck + lint + E2E) doit etre au vert
+5. Review et merge
+
+### Conventions de commit
+
+Le projet utilise les [Conventional Commits](https://www.conventionalcommits.org/) :
+
+```
+feat(scope): description       # Nouvelle fonctionnalite
+fix(scope): description        # Correction de bug
+design(scope): description     # Changements UI/UX
+docs: description              # Documentation
+refactor(scope): description   # Refactoring sans changement fonctionnel
+test: description              # Ajout/modification de tests
+chore: description             # Maintenance, dependances
+```
+
+### Conventions de code
+
+- **TypeScript strict** — `strict: true` dans tsconfig, pas de `any`
+- **Tailwind CSS v4** — Classes utilitaires, pas de CSS custom
+- **shadcn/ui** — Utiliser les composants existants (`src/components/ui/`)
+- **Pages "use client"** — Les pages dashboard sont client-side
+- **Migrations SQL** — Via `supabase/migrations/` avec RLS policies
+- **Tests** — `npx playwright test` pour les E2E
+
+### Checklist PR
+
+- [ ] TypeScript compile sans erreur (`npx tsc --noEmit`)
+- [ ] ESLint passe (`npm run lint`)
+- [ ] Tests E2E passent (`npx playwright test`)
+- [ ] Migration SQL incluse si modification de schema
+- [ ] Types TypeScript mis a jour si nouvelle table/colonne
+- [ ] RLS policies ajoutees si nouvelle table
+
+## Securite
+
+### Signalement de vulnérabilités
+
+Si vous découvrez une vulnérabilité de sécurité, merci de nous la signaler de manière responsable à :
+- **Email** : security@benchrs.fr
+
+Nous nous engageons à :
+- Accuser réception dans les 48h
+- Traiter le rapport de manière confidentielle
+- Ne pas engager de poursuites contre les chercheurs agissant de bonne foi
+
+### Mesures de sécurité
+
+- Authentification via Supabase Auth (PKCE)
+- Row Level Security (RLS) sur toutes les tables sensibles
+- Clés API publishable/secret (legacy désactivées)
+- Buckets de stockage privés avec URLs signées
+- Headers de sécurité (HSTS, CSP, COOP/CORP, X-Frame-Options)
+- Rate-limiting sur les routes sensibles
+- Journalisation RGPD et audit
+- Conformité RGPD (export/suppression/consentements)
 
 ## Licence
 
