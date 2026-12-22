@@ -137,15 +137,15 @@ chore: description             # Maintenance, dependances
 |---------|----------|-----------|
 | `main` | Tests + Build (PR + push) | — |
 | `staging` | Tests + Build + Deploy | 🟢 Staging (auto-deploy) |
-| `production` | Tests + Build + Deploy + Verify | 🔴 Production (auto-deploy) |
+| `production` | — (aucun trigger auto) | 🔴 Production (MANUEL uniquement) |
 
 ### Workflows
 
 | Workflow | Trigger | Actions |
 |----------|---------|---------|
-| **CI** | PR + push (toutes branches) | Lint, Typecheck, Build, E2E |
+| **CI** | PR + push (main, staging) | Lint, Typecheck, Build, E2E |
 | **Deploy Staging** | Push sur `staging` | Tests + Deploy Vercel staging |
-| **Deploy Production** | Push sur `production` | Tests + Deploy Vercel prod + Verify |
+| **Deploy Production** | 🔴 **MANUEL** (`workflow_dispatch`) | Tests + Deploy Vercel prod + Verify |
 | **Worker Image** | Push ai-service ou manual | Build + Push image ARM64 Docker |
 | **Branch Cleanup** | Daily @ 2am UTC | Supprimer branches mergées |
 | **Release** | Tags `v*` | Créer GitHub release |
@@ -156,6 +156,17 @@ Voir [.github/SECRETS.md](.github/SECRETS.md) pour la liste des secrets GitHub �
 - Supabase (URL + keys)
 - Vercel (token + IDs)
 - Ollama (optionnel)
+
+### Déploiement en Production
+
+⚠️ **Le déploiement en production est MANUEL UNIQUEMENT.**
+
+**Procedure:**
+1. Aller à **Actions → Deploy to Production**
+2. Cliquer sur **Run workflow**
+3. Sélectionner **"Oui, déployer en prod"** (confirmation requise)
+4. Les quality checks passent → déploiement lancé
+5. Vérification health check automatique
 
 ### Statut CI
 
