@@ -1,0 +1,75 @@
+name: 🏷️ Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    name: 🏷️ Create Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Extract version
+        id: version
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/}
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "📦 Release: $VERSION"
+
+      - name: Create GitHub Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          release_name: Release ${{ steps.version.outputs.version }}
+          body: |
+            ## 🎉 ${{ steps.version.outputs.version }} is released!
+
+            ### Changes
+            - See commits: https://github.com/${{ github.repository }}/commits/${{ steps.version.outputs.version }}
+
+            ### Installation
+            ```bash
+            npm install
+            npm run build
+            npm start
+            ```
+
+            ### Documentation
+            See [README.md](https://github.com/${{ github.repository }}/blob/${{ steps.version.outputs.version }}/README.md)
+          draft: false
+          prerelease: false
+
+      - name: Notify release
+        run: |
+          echo "✅ Release created: ${{ steps.version.outputs.version }}"
+          echo "URL: https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.version }}"

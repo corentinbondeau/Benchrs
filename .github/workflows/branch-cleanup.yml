@@ -1,0 +1,53 @@
+name: 🧹 Branch Cleanup
+
+on:
+  schedule:
+    # Tous les jours à 2h du matin UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    name: 🧹 Delete merged branches
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Delete merged branches
+        run: |
+          echo "🧹 Cleaning up merged branches..."
+          
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          
+          # Récupérer toutes les branches distantes
+          git fetch origin
+          
+          # Supprimer les branches locales mergées
+          for branch in $(git branch -r --merged origin/main | grep -v HEAD | sed 's|origin/||'); do
+            if [[ ! "$branch" =~ ^(main|production|staging)$ ]]; then
+              echo "Deleting branch: $branch"
+              git push origin --delete "$branch" 2>/dev/null || true
+            fi
+          done
+          
+          echo "✅ Cleanup complete"
+
+  status:
+    name: 📊 Show branch status
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: List branches
+        run: |
+          echo "📊 Active branches:"
+          git branch -r --format='%(refname:short)' | grep -v HEAD

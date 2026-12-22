@@ -1,0 +1,32 @@
+# CODEOWNERS - Code Review Assignment
+
+# Racine du projet
+* @corentinbondeau
+
+# Frontend
+/src/app/** @corentinbondeau
+/src/components/** @corentinbondeau
+/src/lib/** @corentinbondeau
+/src/types/** @corentinbondeau
+/src/hooks/** @corentinbondeau
+
+# Infrastructure
+/kubernetes/** @corentinbondeau
+/helm/** @corentinbondeau
+/.github/** @corentinbondeau
+
+# Configuration
+/supabase/** @corentinbondeau
+*.json @corentinbondeau
+*.config.* @corentinbondeau
+
+# Tests
+/e2e/** @corentinbondeau
+/**/*.test.ts @corentinbondeau
+
+# Documentation
+*.md @corentinbondeau
+
+# Worker
+/ai-service/** @corentinbondeau
+/dofa-worker/** @corentinbondeau

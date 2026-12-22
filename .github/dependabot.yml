@@ -1,0 +1,73 @@
+version: 2
+
+updates:
+  # Main app dependencies
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+    reviewers:
+      - corentinbondeau
+    assignees:
+      - corentinbondeau
+    labels:
+      - "dependencies"
+      - "npm"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    pull-request-branch-name:
+      separator: "/"
+    allow:
+      - dependency-type: "all"
+    ignore:
+      # Ignorer les mises à jour majeures de Next.js (migration complexe)
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      # Ignorer les mises à jour majeures de React (migration complexe)
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+    reviewers:
+      - corentinbondeau
+    assignees:
+      - corentinbondeau
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci(actions)"
+      include: "scope"
+    pull-request-branch-name:
+      separator: "/"
+
+  # Docker base images
+  - package-ecosystem: docker
+    directory: "/ai-service"
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "03:00"
+    reviewers:
+      - corentinbondeau
+    assignees:
+      - corentinbondeau
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "ci(docker)"
+      include: "scope"
+    pull-request-branch-name:
+      separator: "/"
