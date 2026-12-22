@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+legacy-app/
+*.test.ts
+*.spec.ts

@@ -1,0 +1,62 @@
+name: 🧪 Validate CI Configuration
+
+on:
+  push:
+    paths:
+      - '.github/workflows/*.yml'
+      - '.eslintrc.json'
+      - '.eslintignore'
+      - 'package.json'
+  pull_request:
+    paths:
+      - '.github/workflows/*.yml'
+
+jobs:
+  validate:
+    name: 🔍 Validate YAML & Config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate YAML syntax
+        run: |
+          for file in .github/workflows/*.yml; do
+            echo "🔍 Checking $file"
+            python3 -c "import yaml; yaml.safe_load(open('$file'))" || exit 1
+            echo "✅ $file is valid"
+          done
+
+      - name: Check required files exist
+        run: |
+          required_files=(
+            ".github/workflows/ci.yml"
+            ".github/workflows/deploy-staging.yml"
+            ".github/workflows/deploy-production.yml"
+            ".github/workflows/worker-image.yml"
+            ".github/workflows/release.yml"
+            ".github/workflows/branch-cleanup.yml"
+            ".github/CODEOWNERS"
+            ".github/dependabot.yml"
+            ".github/pull_request_template.md"
+            ".github/SECRETS.md"
+            ".eslintrc.json"
+          )
+          
+          for file in "${required_files[@]}"; do
+            if [ -f "$file" ]; then
+              echo "✅ $file exists"
+            else
+              echo "❌ $file is missing!"
+              exit 1
+            fi
+          done
+
+      - name: Validate CI configuration
+        run: |
+          echo "✅ CI configuration is valid"
+          echo ""
+          echo "📊 Workflows:"
+          ls -1 .github/workflows/*.yml | sed 's|.github/workflows/||' | sed 's|.yml||' | sed 's/^/  - /'
+          echo ""
+          echo "✅ All CI/CD checks passed"
